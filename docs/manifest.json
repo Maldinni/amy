@@ -753,6 +753,11 @@
           "title": "What runs is not this repo",
           "path": "/design/what-runs-is-not-this-repo",
           "description": ""
+        },
+        {
+          "title": "Work that is over goes away",
+          "path": "/design/work-that-is-over-goes-away",
+          "description": ""
         }
       ]
     },
@@ -1076,6 +1081,11 @@
           "depth": 2,
           "title": "Coming next",
           "slug": "coming-next"
+        },
+        {
+          "depth": 3,
+          "title": "**Work that is over goes away: a record that has ended is pruned once it is old enough, and amy forget <workId> retires work that cannot end on its own.**",
+          "slug": "work-that-is-over-goes-away-a-record-that-has-ended-is-pruned-once-it-is-old-enough-and-amy-forget-workid-retires-work-that-cannot-end-on-its-own"
         },
         {
           "depth": 2,
@@ -4227,6 +4237,17 @@
       ]
     },
     {
+      "path": "/design/work-that-is-over-goes-away",
+      "file": "docs/design/work-that-is-over-goes-away.md",
+      "edit": "https://github.com/nicolasmelo1/amy/blob/main/docs/design/work-that-is-over-goes-away.md",
+      "title": "Work that is over goes away",
+      "description": "",
+      "group": "",
+      "order": 999,
+      "generated": false,
+      "headings": []
+    },
+    {
       "path": "/development/contributing",
       "file": "docs/development/contributing.md",
       "edit": "https://github.com/nicolasmelo1/amy/blob/main/docs/development/contributing.md",
@@ -4964,6 +4985,11 @@
           "depth": 3,
           "title": "amy doctor",
           "slug": "amy-doctor"
+        },
+        {
+          "depth": 3,
+          "title": "amy forget",
+          "slug": "amy-forget"
         },
         {
           "depth": 3,
@@ -6865,6 +6891,11 @@
             "doc": ""
           },
           {
+            "name": "delete",
+            "signature": "delete(workId: string): void",
+            "doc": "Removes one record and leaves the rest. Removing what is not there is not an error: two sweeps meeting at one record both want it gone. Optional, as `update` is, so a store that keeps no files is not forced to invent one."
+          },
+          {
             "name": "update",
             "signature": "update(workId: string, change: (record: R) => R | undefined): R | null",
             "doc": "Reads, changes and writes one record while no other writer can move it."
@@ -7726,6 +7757,22 @@
           ],
           "description": "Check everything the machine depends on before it touches a ticket",
           "arguments": [],
+          "options": [],
+          "isDefault": false,
+          "hidden": false
+        },
+        {
+          "path": [
+            "forget"
+          ],
+          "description": "Retire work that cannot end on its own, such as a removed ticket or a gone pull request",
+          "arguments": [
+            {
+              "name": "<workId>",
+              "required": true,
+              "description": "the work to retire, such as a ticket key"
+            }
+          ],
           "options": [],
           "isDefault": false,
           "hidden": false
@@ -9015,6 +9062,13 @@
             "required": false,
             "default": "tickets",
             "description": "where the records are kept, relative to the state directory. One per workflow, so two profiles under one `.amy` do not read each other's work"
+          },
+          {
+            "name": "retentionDays",
+            "type": "number",
+            "required": false,
+            "default": 7,
+            "description": "how long a record that has ended is kept before it is pruned; one that has not ended is never pruned"
           }
         ],
         "environment": []
@@ -12131,7 +12185,32 @@
   },
   "changelog": {
     "releases": [],
-    "unreleased": [],
+    "unreleased": [
+      {
+        "id": "work-that-is-over-goes-away",
+        "title": "**Work that is over goes away: a record that has ended is pruned once it is old enough, and `amy forget <workId>` retires work that cannot end on its own.**",
+        "body": "The queue forgot finished items after `retentionDays`; the store never forgot anything, so a record stayed on disk until somebody removed the file by hand and the directory grew for as long as the machine ran. `Store` gains `delete(workId)`, and `@amykit/plugin-file-store` gains `retentionDays`, defaulting to the queue's and set from the same top-level number, with a sweep on each save that removes a record in a terminal state past it. A record that has not ended is never pruned, however old: the tracker may still return its id, and with the record gone the next look would start the work over. The event log still holds everything that happened to a pruned record. `amy forget <workId>` advances live work to a terminal state, a tombstone that refuses rediscovery rather than a deletion, and drops its pending queue items; it is how work whose ticket was removed or whose pull request is gone is retired without `rm`. `delete` is optional on the port, as `update` is: a store without it is never pruned.",
+        "bumps": [
+          {
+            "package": "@amykit/cli",
+            "level": "minor"
+          },
+          {
+            "package": "@amykit/core",
+            "level": "minor"
+          },
+          {
+            "package": "@amykit/plugin-file-queue",
+            "level": "minor"
+          },
+          {
+            "package": "@amykit/plugin-file-store",
+            "level": "minor"
+          }
+        ],
+        "level": "minor"
+      }
+    ],
     "changelogs": [
       {
         "name": "@amykit/agent-kit",

@@ -92,6 +92,9 @@ That is how these grew:
   `revision`
   ([grooming reads the code it is about](../design/grooming-reads-the-code-it-is-about.md),
   [a snapshot is a commit](../design/a-snapshot-is-a-commit.md)).
+- `Store` can `delete` one record, so a record that has ended is pruned once
+  it is older than the store's retention
+  ([work that is over goes away](../design/work-that-is-over-goes-away.md)).
 
 <!-- amy:generated core-contracts -->
 
