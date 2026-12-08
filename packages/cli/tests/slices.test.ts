@@ -279,6 +279,14 @@ describe("pluginSlices", () => {
     expect(slices["@amykit/plugin-claude"]).toMatchObject({ model: "opus", timeoutMs: 5 });
   });
 
+  it("names retentionDays to the store only when the person changed it, so an older store still boots", () => {
+    const store = (days: number) =>
+      pluginSlices({ ...CONFIG, retentionDays: days }, TICKETS)["@amykit/plugin-file-store"] as Record<string, unknown>;
+
+    expect(store(DEFAULT_CONFIG.retentionDays)).not.toHaveProperty("retentionDays");
+    expect(store(30)).toMatchObject({ retentionDays: 30 });
+  });
+
   it("moves a legacy file-store briefsDirectory to the independent provider", () => {
     const slices = pluginSlices({
       ...CONFIG,

@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { AmyConfig } from "./config.js";
+import { AmyConfig, DEFAULT_CONFIG } from "./config.js";
 import { Profile, directoriesFor, projectStateKey, recommendedFor } from "./profiles.js";
 import { profilePaths } from "./paths.js";
 
@@ -125,8 +125,13 @@ function derivedSlices(
       staleClaimMs: config.staleClaimMs,
     },
     // One number for how long finished work is kept, so the queue's and the
-    // store's do not come to mean two things.
-    "@amykit/plugin-file-store": { directory: dirs.records, retentionDays: config.retentionDays },
+    // store's do not come to mean two things. It is sent only when it differs
+    // from the default both sides share: a store published before it had the
+    // setting refuses a slice that names it, and would stop the CLI booting.
+    "@amykit/plugin-file-store": {
+      directory: dirs.records,
+      ...(config.retentionDays === DEFAULT_CONFIG.retentionDays ? {} : { retentionDays: config.retentionDays }),
+    },
     "@amykit/plugin-file-brief-store": briefStoreSlice(config, profile),
     // One workflow writes the notes and another reads them, and an install
     // running only the first would still be filing the friction the second
