@@ -44,6 +44,10 @@ export class InMemoryStore implements Store {
   all(): TicketRecord[] {
     return [...this.records.values()];
   }
+
+  delete(ticketId: string): void {
+    this.records.delete(ticketId);
+  }
 }
 
 export function fakeTracker(overrides: Partial<Tracker> = {}): Tracker {

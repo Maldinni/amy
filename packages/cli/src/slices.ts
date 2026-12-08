@@ -124,7 +124,9 @@ function derivedSlices(
       retentionDays: config.retentionDays,
       staleClaimMs: config.staleClaimMs,
     },
-    "@amykit/plugin-file-store": { directory: dirs.records },
+    // One number for how long finished work is kept, so the queue's and the
+    // store's do not come to mean two things.
+    "@amykit/plugin-file-store": { directory: dirs.records, retentionDays: config.retentionDays },
     "@amykit/plugin-file-brief-store": briefStoreSlice(config, profile),
     // One workflow writes the notes and another reads them, and an install
     // running only the first would still be filing the friction the second

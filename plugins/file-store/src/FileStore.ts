@@ -7,12 +7,23 @@ const LOCK_LEASE_MS = 10_000;
 /** How long one turn of waiting for another writer costs before it is asked again. */
 const LOCK_PAUSE_MS = 2;
 
+/** When a record that has ended is let go: how old it must be, and which states are an end. */
+export interface Retention {
+  readonly days: number;
+  /** Read at each sweep, because the workflow may mount after this store does. */
+  readonly terminal: () => readonly string[];
+}
+
 /** One file per ticket, so a record can be read and edited by hand. */
 export class FileStore<R extends { id: string } = WorkRecord> implements Store<R> {
   /** What each record looked like when this writer read it, as text. */
   private readonly read = new Map<string, string>();
 
-  constructor(private readonly root: string, create = true) {
+  constructor(
+    private readonly root: string,
+    create = true,
+    private readonly retention?: Retention,
+  ) {
     if (create) fs.mkdirSync(this.root, { recursive: true });
   }
 
@@ -28,6 +39,44 @@ export class FileStore<R extends { id: string } = WorkRecord> implements Store<R
     // record would otherwise write back two versions of it, and whichever
     // renamed last would erase the other's move.
     this.underLock(record.id, () => this.write(record));
+    // Swept on the way past, as the queue is: a store nobody has to remember
+    // to tidy is the only one that stays small.
+    if (this.retention) this.prune(this.retention, new Date());
+  }
+
+  delete(workId: string): void {
+    this.underLock(workId, () => {
+      fs.rmSync(this.file(workId), { force: true });
+      this.read.delete(workId);
+    });
+  }
+
+  /**
+   * Removes the records that ended more than `days` ago, and says how many.
+   *
+   * Only a terminal record goes: the tracker may still return the id of work
+   * that has not ended, and with its record gone the next look would start it
+   * over. A terminal record is what refuses to rediscover it.
+   */
+  prune(retention: Retention, now: Date): number {
+    const terminal = retention.terminal();
+    const cutoff = now.getTime() - retention.days * 24 * 60 * 60 * 1000;
+    if (!fs.existsSync(this.root)) return 0;
+    let removed = 0;
+    for (const name of fs.readdirSync(this.root)) {
+      if (!name.endsWith(".json")) continue;
+      const workId = name.slice(0, -".json".length);
+      // The file's own age, as the queue judges its items: a record is last
+      // written the move it ended on. Looked at first because it is cheap, and
+      // this runs on every save.
+      const age = fs.statSync(this.file(workId), { throwIfNoEntry: false })?.mtimeMs;
+      if (age === undefined || age >= cutoff) continue;
+      const text = this.readFile(workId);
+      if (text === undefined || !terminal.includes((JSON.parse(text) as { state?: string }).state ?? "")) continue;
+      this.delete(workId);
+      removed += 1;
+    }
+    return removed;
   }
 
   update(workId: string, change: (record: R) => R | undefined): R | null {

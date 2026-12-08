@@ -15,4 +15,14 @@ describe("FileStore", () => {
     expect(new FileStore(records, false).all()).toEqual([]);
     expect(fs.existsSync(records)).toBe(false);
   });
+
+  it("deletes one record and leaves the rest", () => {
+    const records = new FileStore(path.join(root, "records"));
+    for (const id of ["A", "B"]) records.save({ id, state: "NEW", updatedAt: "", attempts: {}, history: [] });
+
+    records.delete("A");
+    records.delete("A");
+
+    expect(records.all().map((record) => record.id)).toEqual(["B"]);
+  });
 });

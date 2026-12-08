@@ -14,6 +14,13 @@ export interface Store<R extends { id: string } = WorkRecord> {
   save(record: R): void;
   all(): R[];
   /**
+   * Removes one record and leaves the rest. Removing what is not there is
+   * not an error: two sweeps meeting at one record both want it gone.
+   * Optional, as `update` is, so a store that keeps no files is not forced
+   * to invent one.
+   */
+  delete?(workId: string): void;
+  /**
    * Reads, changes and writes one record while no other writer can move it.
    *
    * A caller that loads, edits and saves in three steps loses whatever a

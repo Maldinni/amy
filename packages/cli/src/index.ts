@@ -72,6 +72,7 @@ import { LoadResult, NOT_INSTALLED, installedPlugins, isFilesystemWorkflow, load
 import { pluginResolver } from "./plugin-commands.js";
 import { onePass } from "./pass.js";
 import type { Pass } from "./pass.js";
+import { forget } from "./forget.js";
 import { describePoke, poke } from "./poke.js";
 import { Profile, profiles, resolveProfile } from "./profiles.js";
 import { Assembled, ChatParts, assembleChat, assembleProfile, chatPartsOf, linkableHarnesses } from "./assemble.js";
@@ -1378,6 +1379,23 @@ program
       const { gaveUp: _released, ...rest } = record;
       return rest;
     });
+  });
+
+program
+  .command("forget")
+  .description("Retire work that cannot end on its own, such as a removed ticket or a gone pull request")
+  .argument("<workId>", "the work to retire, such as a ticket key")
+  .action(async (workId: string) => {
+    const profile = selected();
+    const place = profilePaths(home, profile);
+    const assembled = await assembleForInspection(profile);
+    const terminal = assembled.ok ? assembled.mounted.workflow?.terminalStates ?? [] : [];
+    const outcome = forget(new FileStore<AnyRecord>(place.records), new FileQueue(place.queue), terminal, workId, new Date());
+    if (outcome.kind === "unknown") console.error(`nothing is kept of ${workId}`);
+    else if (outcome.kind === "no-end") console.error("the workflow did not mount, or has no state that is an end to retire work to");
+    else if (outcome.kind === "over") console.log(`${workId} had already ended; dropped ${outcome.dropped} pending look(s)`);
+    else console.log(`${workId} retired to ${outcome.to}; dropped ${outcome.dropped} pending look(s). It leaves the disk once it has been over for the retention.`);
+    if (outcome.kind === "unknown" || outcome.kind === "no-end") process.exitCode = 1;
   });
 
 program
