@@ -1,5 +1,5 @@
 import { Command, Option } from "commander";
-import type { Operation } from "@amykit/core";
+import type { ChatCommandSpec, Operation } from "@amykit/core";
 import { Json, flagOf, inputSchemaOf, resolved, typeOf } from "./schema.js";
 
 /** One input field as the command line spells it. */
@@ -111,6 +111,29 @@ export function declareInput(command: Command, operation: Operation): void {
     }
     command.addOption(option);
   }
+}
+
+/**
+ * The arguments and flags the chat may pass an operation's command: the same
+ * ones `declareInput` puts on it, so the chat spells a command as the command
+ * line does and no second reading of the input drifts from the first.
+ */
+export function chatSpelling(operation: Operation): Pick<ChatCommandSpec, "args" | "flags"> {
+  const fields = fieldsOf(operation);
+  const positional = fields.filter((field) => field.position !== undefined).sort((a, b) => a.position! - b.position!);
+  const args = positional.map((field) => {
+    const name = typeOf(field.schema) === "array" ? `${field.name}...` : field.name;
+    return field.required ? `<${name}>` : `[${name}]`;
+  });
+  const flags: Record<string, boolean> = {};
+  for (const field of fields.filter((one) => one.position === undefined)) {
+    const flag = flagOf(field.name);
+    if (typeOf(field.schema) === "boolean") {
+      flags[flag] = false;
+      flags[`--no-${flag.slice(2)}`] = false;
+    } else flags[flag] = true;
+  }
+  return { ...(args.length > 0 ? { args: args.join(" ") } : {}), ...(Object.keys(flags).length > 0 ? { flags } : {}) };
 }
 
 /** The input assembled from argv, or the field that refused it and why. */

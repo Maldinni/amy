@@ -13,10 +13,10 @@ touches:
   - packages/cli/tests/chat-action.test.ts
   - docs/guides/the-chat.md
 criteria:
-  - { id: A1, statement: "a mounted operation that spells cli words is offered to /action and runs as `amy <words> <args>`", proof: "deferred:test:packages/cli/tests/chat-action.test.ts", sources: [S1, S3] }
-  - { id: A2, statement: "an operation that is not mounted is not offered: the turn naming it is refused by name and nothing runs", proof: "deferred:test:packages/cli/tests/chat-action.test.ts", sources: [S4] }
-  - { id: A3, statement: "a fixed command wins over an operation spelled the same: one spec, the fixed one", proof: "deferred:test:packages/cli/tests/chat-action.test.ts", sources: [S2, S5] }
-  - { id: A4, statement: "an operation's positional fields are its args and its other input fields are the flags the CLI spells, a boolean with its --no- form", proof: "deferred:test:packages/cli/tests/chat-action.test.ts", sources: [S3] }
+  - { id: A1, statement: "a mounted operation that spells cli words is offered to /action and runs as `amy <words> <args>`", proof: "test:packages/cli/tests/chat-action.test.ts", sources: [S1, S3], done: true }
+  - { id: A2, statement: "an operation that is not mounted is not offered: the turn naming it is refused by name and nothing runs", proof: "test:packages/cli/tests/chat-action.test.ts", sources: [S4], done: true }
+  - { id: A3, statement: "a fixed command wins over an operation spelled the same: one spec, the fixed one", proof: "test:packages/cli/tests/chat-action.test.ts", sources: [S2, S5], done: true }
+  - { id: A4, statement: "an operation's positional fields are its args and its other input fields are the flags the CLI spells, a boolean with its --no- form", proof: "test:packages/cli/tests/chat-action.test.ts", sources: [S3], done: true }
 crosses:
   - { mechanism: mount-and-capabilities, answer: n/a, why: "the chat reads the operations a machine already mounted and runs them through the command line; nothing is mounted, claimed or dispatched differently" }
 guarantee:

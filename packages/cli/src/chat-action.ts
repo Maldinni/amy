@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { Asked, ChatAction, ChatActOutcome, ChatCommandSpec, ChatProgress, CommandRunner, NamedCommand, specOf, takeLock } from "@amykit/core";
+import { Asked, ChatAction, ChatActOutcome, ChatCommandSpec, ChatProgress, CommandRunner, Mounted, MountedOperation, NamedCommand, OPERATIONS_COLLECTION, Operation, specOf, takeLock } from "@amykit/core";
+import { chatSpelling } from "./operations/argv.js";
 
 /**
  * The commands an answer may name under `/action`, as the command line
- * spells them (S13). This row ships before the command line's operations do,
- * so the list is the command line's; it becomes those operations when that
- * row lands. Nothing here is a shell: each runs as amy, with arguments.
+ * spells them (S13). The command line's own commands are not operations yet,
+ * so they are listed here; what a machine mounts is added by `chatCommands`.
+ * Nothing here is a shell: each runs as amy, with arguments.
  */
 export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
   { words: ["status"], summary: "what each workflow is doing, and what waits on the person" },
@@ -34,6 +35,25 @@ export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
   },
   { words: ["brief", "check"], flags: { "--json": false }, args: "<id>", summary: "whether a brief is ready, and the next section to ask" },
 ];
+
+/**
+ * What `/action` may run on this machine: the fixed list, then every mounted
+ * operation that spells `cli` words, as the command line spells it.
+ *
+ * What a machine can do is what it mounted, so an operation nothing mounted
+ * is not offered, and the fixed list wins over an operation spelled the same:
+ * a plugin cannot change what `stop` or `config apply` means from the chat.
+ */
+export function chatCommands(mounted: Pick<Mounted, "contributions"> | undefined): readonly ChatCommandSpec[] {
+  const offered = mounted?.contributions.get(OPERATIONS_COLLECTION);
+  if (!offered) return CHAT_COMMANDS;
+  const fixed = new Set(CHAT_COMMANDS.map((spec) => spec.words.join(" ")));
+  const brought = [...offered.values()]
+    .map((entry) => (entry as MountedOperation).operation as unknown as Operation)
+    .filter((operation) => operation.cli && operation.cli.words.length > 0 && !fixed.has(operation.cli.words.join(" ")))
+    .map((operation) => ({ words: operation.cli!.words, ...chatSpelling(operation), summary: operation.summary }));
+  return [...CHAT_COMMANDS, ...brought];
+}
 
 /** What acting needs of the process around it, so a test can be any process. */
 export interface ChatActor {
