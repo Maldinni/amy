@@ -12,7 +12,6 @@ sources:
   - { id: S9, kind: decision, said: "amy forget also drops the work's pending queue items, because a record that has ended has nothing due" }
 touches:
   - packages/core/src/ports/Store.ts
-  - packages/core/src/calls.ts
   - plugins/file-store/src/FileStore.ts
   - plugins/file-store/src/config.ts
   - plugins/file-store/src/plugin.ts
@@ -24,6 +23,9 @@ touches:
   - packages/cli/src/slices.ts
   - plugins/file-queue/src/FileQueue.ts
   - packages/cli/tests/forget.test.ts
+  - docs/concepts/ports.md
+  - docs/reference/cli.md
+  - docs/reference/plugins.md
   - plugins/serial-engine/tests/Worker.discover.test.ts
 criteria:
   - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts", sources: [S1, S6] }
