@@ -26,6 +26,8 @@ touches:
   - docs/concepts/ports.md
   - docs/reference/cli.md
   - docs/reference/plugins.md
+  - docs/reference/contracts.md
+  - plugins/file-store/README.md
   - plugins/serial-engine/tests/Worker.discover.test.ts
 criteria:
   - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts", sources: [S1, S6] }
