@@ -1,4 +1,5 @@
 ---
+base: 1213de25142b13bcbf6716789b55619bba2cf8c7
 sources:
   - { id: S1, kind: code, ref: "packages/core/src/ports/Store.ts", said: "FileQueue.prune drops finished items past the queue plugin's retentionDays; plugin-file-store declares only a directory, and Store is load, save, all, with no delete, so a record stays on disk until removed by hand" }
   - { id: S2, kind: code, ref: "plugins/serial-engine/src/Worker.ts", said: "terminalStates is a list (a private workflow has DONE and REVIEW_POSTED; after a workflow is a Mermaid diagram, every state leading to [*]); Worker.discover refuses to re-enqueue work in one" }
@@ -11,6 +12,7 @@ sources:
   - { id: S9, kind: decision, said: "amy forget also drops the work's pending queue items, because a record that has ended has nothing due" }
 touches:
   - packages/core/src/ports/Store.ts
+  - packages/core/src/calls.ts
   - plugins/file-store/src/FileStore.ts
   - plugins/file-store/src/config.ts
   - plugins/file-store/src/plugin.ts
@@ -18,6 +20,9 @@ touches:
   - plugins/file-store/tests/prune.test.ts
   - packages/test-fixtures/src/fakes.ts
   - packages/cli/src/index.ts
+  - packages/cli/src/forget.ts
+  - packages/cli/src/slices.ts
+  - plugins/file-queue/src/FileQueue.ts
   - packages/cli/tests/forget.test.ts
   - plugins/serial-engine/tests/Worker.discover.test.ts
 criteria:
@@ -29,7 +34,7 @@ criteria:
   - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "test:packages/cli/tests/forget.test.ts", sources: [S5] }
 crosses:
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "the Store port gains delete; no tracker or code host write is added" }
-  - { mechanism: queue-and-store, answer: works, proof: "test:plugins/file-store/tests/prune.test.ts" }
+  - { mechanism: queue-and-store, answer: works, proof: "test:packages/cli/tests/forget.test.ts" }
 guarantee:
   - { holds: "a record is pruned only in a terminal state past retention", not_against: "a non-terminal record of any age" }
   - { holds: "retired work is never rediscovered", not_against: "the tracker still returning its id, since forget leaves a terminal tombstone" }
