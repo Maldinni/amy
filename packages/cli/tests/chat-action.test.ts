@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { ChatMessage, CommandResult, CommandRunner, Conversation, EventLog, Harness, Mounted, OPERATIONS_COLLECTION, Operation, answerTheChat, commandsIn } from "@amykit/core";
 import { CHAT_COMMANDS, chatAct, chatCommands, lineDiff } from "../src/chat-action.js";
 import { greet } from "./operations/support.js";
@@ -417,6 +418,20 @@ describe("the chat runs what is mounted", () => {
     const spec = chatCommands(mounting(greet as unknown as Operation)).find((one) => one.words.join(" ") === "demo");
 
     expect(spec?.args).toBe("[who]");
-    expect(spec?.flags).toEqual({ "--times": true, "--loud": false, "--no-loud": false, "--also": true, "--mood": true });
+    expect(spec?.flags).toEqual({ "--times": true, "--loud": false, "--no-loud": false, "--also": true, "--mood": true, "--json": false });
+  });
+
+  it("offers a boolean that defaults to true only as its --no- form", () => {
+    const quiet = { ...greet, id: "demo.quiet", cli: { words: ["quiet"] }, input: z.object({ loud: z.boolean().default(true).describe("shout it") }) } as unknown as Operation;
+
+    const spec = chatCommands(mounting(quiet)).find((one) => one.words.join(" ") === "quiet");
+
+    expect(spec?.flags).toEqual({ "--no-loud": false, "--json": false });
+  });
+
+  it("does not offer an operation spelled under a fixed command's words", () => {
+    const now = { ...greet, id: "demo.stop-now", cli: { words: ["stop", "now"] } } as unknown as Operation;
+
+    expect(chatCommands(mounting(now))).toEqual(CHAT_COMMANDS);
   });
 });

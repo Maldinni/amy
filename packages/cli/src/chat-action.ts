@@ -47,11 +47,15 @@ export const CHAT_COMMANDS: readonly ChatCommandSpec[] = [
 export function chatCommands(mounted: Pick<Mounted, "contributions"> | undefined): readonly ChatCommandSpec[] {
   const offered = mounted?.contributions.get(OPERATIONS_COLLECTION);
   if (!offered) return CHAT_COMMANDS;
-  const fixed = new Set(CHAT_COMMANDS.map((spec) => spec.words.join(" ")));
   const brought = [...offered.values()]
-    .map((entry) => (entry as MountedOperation).operation as unknown as Operation)
-    .filter((operation) => operation.cli && operation.cli.words.length > 0 && !fixed.has(operation.cli.words.join(" ")))
-    .map((operation) => ({ words: operation.cli!.words, ...chatSpelling(operation), summary: operation.summary }));
+    .map((entry) => (entry as MountedOperation).operation as Operation)
+    .flatMap((operation) => {
+      const words = operation.cli?.words;
+      // A fixed command owns every line that starts with its words: `runOne`
+      // reads those as the fixed one, so `stop now` must never be offered.
+      if (!words || words.length === 0 || CHAT_COMMANDS.some((spec) => spec.words.every((word, at) => words[at] === word))) return [];
+      return [{ words, ...chatSpelling(operation), summary: operation.summary.split("\n")[0]! }];
+    });
   return [...CHAT_COMMANDS, ...brought];
 }
 
