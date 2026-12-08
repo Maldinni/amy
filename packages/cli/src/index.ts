@@ -1390,7 +1390,12 @@ program
     const place = profilePaths(home, profile);
     const assembled = await assembleForInspection(profile);
     const terminal = assembled.ok ? assembled.mounted.workflow?.terminalStates ?? [] : [];
-    const outcome = forget(new FileStore<AnyRecord>(place.records), new FileQueue(place.queue), terminal, workId, new Date());
+    const outcome = forget(new FileStore<AnyRecord>(place.records), new FileQueue(place.queue, undefined, false), new FileEventLog(place.log, undefined, build), terminal, workId, new Date());
+    if (outcome.kind === "running") {
+      console.error("a worker is looking at " + workId + " now: run amy forget " + workId + " again once that look ends");
+      process.exitCode = 1;
+      return;
+    }
     if (outcome.kind === "unknown") console.error(`nothing is kept of ${workId}`);
     else if (outcome.kind === "no-end") console.error("the workflow did not mount, or has no state that is an end to retire work to");
     else if (outcome.kind === "over") console.log(`${workId} had already ended; dropped ${outcome.dropped} pending look(s)`);

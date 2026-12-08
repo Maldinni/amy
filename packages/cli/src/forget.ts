@@ -1,8 +1,9 @@
-import { Store, WorkRecord, applyPlan } from "@amykit/core";
+import { EventLog, QueueItem, Store, WorkRecord, applyPlan } from "@amykit/core";
 
 /** The little of a queue a forget touches: the looks still waiting at one piece of work. */
 export interface Droppable {
   drop(workId: string): number;
+  running(): QueueItem[];
 }
 
 export type ForgetOutcome =
@@ -12,6 +13,8 @@ export type ForgetOutcome =
   | { kind: "no-end" }
   /** Advanced to `to`, with this many pending looks dropped. */
   | { kind: "forgotten"; to: string; dropped: number }
+  /** A worker is mid-look at it, and would save its own plan over the tombstone. */
+  | { kind: "running" }
   /** Already ended; the looks it still had waiting are dropped all the same. */
   | { kind: "over"; dropped: number };
 
@@ -25,23 +28,29 @@ export type ForgetOutcome =
  * it. Removing the record is retention's job, once it has been over for long
  * enough. Which end is chosen does not matter: the log keeps what happened.
  *
- * ponytail: a look a worker has already claimed may save its own plan over
- * this one; forget again once it is done.
+ * Refused while a worker holds a look at it: that worker saves the plan it
+ * made before this one, and would undo the tombstone. The move is also written
+ * to the event log, because the record's own history goes with the record when
+ * retention prunes it and the log is what outlives it.
  */
 export function forget<R extends WorkRecord>(
   records: Store<R>,
   queue: Droppable,
+  log: EventLog,
   terminal: readonly string[],
   workId: string,
   now: Date,
 ): ForgetOutcome {
   const end = terminal[0];
   if (end === undefined) return { kind: "no-end" };
+  if (queue.running().some((item) => item.workId === workId)) return { kind: "running" };
   let from: string | undefined;
   const record = records.update?.(workId, (current) => {
     if (terminal.includes(current.state)) return undefined;
     from = current.state;
-    return applyPlan(current, { kind: "advance", to: end, effects: [], why: "forgotten by the operator" }, now);
+    const why = "forgotten by the operator";
+    log.append({ at: now.toISOString(), kind: "work.advanced", workId, state: end, detail: { from: current.state, why } });
+    return applyPlan(current, { kind: "advance", to: end, effects: [], why }, now);
   });
   if (!record) return { kind: "unknown" };
   const dropped = queue.drop(workId);

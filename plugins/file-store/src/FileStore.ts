@@ -7,6 +7,9 @@ const LOCK_LEASE_MS = 10_000;
 /** How long one turn of waiting for another writer costs before it is asked again. */
 const LOCK_PAUSE_MS = 2;
 
+/** The least time between two sweeps of one store: a sweep reads the directory. */
+const SWEEP_EVERY_MS = 60_000;
+
 /** When a record that has ended is let go: how old it must be, and which states are an end. */
 export interface Retention {
   readonly days: number;
@@ -41,8 +44,14 @@ export class FileStore<R extends { id: string } = WorkRecord> implements Store<R
     this.underLock(record.id, () => this.write(record));
     // Swept on the way past, as the queue is: a store nobody has to remember
     // to tidy is the only one that stays small.
-    if (this.retention) this.prune(this.retention, new Date());
+    if (this.retention && Date.now() - this.sweptAt >= SWEEP_EVERY_MS) {
+      this.sweptAt = Date.now();
+      this.prune(this.retention, new Date());
+    }
   }
+
+  /** When the last sweep ran, so a burst of saves costs one directory listing, not one each. */
+  private sweptAt = 0;
 
   delete(workId: string): void {
     this.underLock(workId, () => {
@@ -66,17 +75,38 @@ export class FileStore<R extends { id: string } = WorkRecord> implements Store<R
     for (const name of fs.readdirSync(this.root)) {
       if (!name.endsWith(".json")) continue;
       const workId = name.slice(0, -".json".length);
-      // The file's own age, as the queue judges its items: a record is last
-      // written the move it ended on. Looked at first because it is cheap, and
-      // this runs on every save.
-      const age = fs.statSync(this.file(workId), { throwIfNoEntry: false })?.mtimeMs;
-      if (age === undefined || age >= cutoff) continue;
-      const text = this.readFile(workId);
-      if (text === undefined || !terminal.includes((JSON.parse(text) as { state?: string }).state ?? "")) continue;
-      this.delete(workId);
-      removed += 1;
+      if (!this.isOver(workId, terminal, cutoff)) continue;
+      // Judged again under the record's lock: one reopened between the look
+      // and the removal is not over, and must survive.
+      const gone = this.underLock(workId, () => {
+        if (!this.isOver(workId, terminal, cutoff)) return false;
+        fs.rmSync(this.file(workId), { force: true });
+        this.read.delete(workId);
+        return true;
+      });
+      if (gone) removed += 1;
     }
     return removed;
+  }
+
+  /**
+   * Whether a record is in an end state and has not been written since `cutoff`.
+   *
+   * The file's own age is asked first, as the queue judges its items, because
+   * it is cheap: a record is last written the move it ended on.
+   */
+  private isOver(workId: string, terminal: readonly string[], cutoff: number): boolean {
+    const age = fs.statSync(this.file(workId), { throwIfNoEntry: false })?.mtimeMs;
+    if (age === undefined || age >= cutoff) return false;
+    const text = this.readFile(workId);
+    if (text === undefined) return false;
+    try {
+      return terminal.includes((JSON.parse(text) as { state?: string }).state ?? "");
+    } catch {
+      // A record this store cannot read is not its to remove: somebody edited
+      // it by hand, and a sweep that threw on it would stop every save.
+      return false;
+    }
   }
 
   update(workId: string, change: (record: R) => R | undefined): R | null {

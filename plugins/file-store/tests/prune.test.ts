@@ -44,4 +44,13 @@ describe("FileStore.prune", () => {
 
     expect(records.load("LIVE")).not.toBeNull();
   });
+
+  it("skips a record it cannot read instead of failing", () => {
+    keep("OLD", "DONE");
+    fs.writeFileSync(path.join(root, "records", "BROKEN.json"), "{ not json");
+
+    expect(records.prune(RETENTION, new Date(Date.now() + 30 * DAY))).toBe(1);
+
+    expect(fs.existsSync(path.join(root, "records", "BROKEN.json"))).toBe(true);
+  });
 });
