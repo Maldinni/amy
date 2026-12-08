@@ -21,6 +21,7 @@ touches:
   - packages/cli/src/index.ts
   - packages/cli/src/forget.ts
   - packages/cli/src/slices.ts
+  - packages/cli/tests/slices.test.ts
   - plugins/file-queue/src/FileQueue.ts
   - packages/cli/tests/forget.test.ts
   - docs/concepts/ports.md
