@@ -31,12 +31,12 @@ touches:
   - plugins/file-store/README.md
   - plugins/serial-engine/tests/Worker.discover.test.ts
 criteria:
-  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts", sources: [S1, S6] }
-  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S3, S7] }
-  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S4, S7] }
-  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "test:plugins/serial-engine/tests/Worker.discover.test.ts", sources: [S2, S4, S8] }
-  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "test:packages/cli/tests/forget.test.ts", sources: [S9] }
-  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "test:packages/cli/tests/forget.test.ts", sources: [S5] }
+  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts", sources: [S1, S6], done: true }
+  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S3, S7], done: true }
+  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S4, S7], done: true }
+  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "test:plugins/serial-engine/tests/Worker.discover.test.ts", sources: [S2, S4, S8], done: true }
+  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "test:packages/cli/tests/forget.test.ts", sources: [S9], done: true }
+  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "test:packages/cli/tests/forget.test.ts", sources: [S5], done: true }
 crosses:
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "the Store port gains delete; no tracker or code host write is added" }
   - { mechanism: queue-and-store, answer: works, proof: "test:packages/cli/tests/forget.test.ts" }
