@@ -21,10 +21,17 @@ export interface ScheduleStore {
   write(state: ScheduleState): void;
 }
 
+/**
+ * The most due times one job walks in one turn. A year asleep under a
+ * one-minute cron is half a million of them, and walking them all freezes the
+ * loop; past this the rest are not listed, and the line says there were more.
+ */
+const MAX_TIMES = 1000;
+
 /** What a firing and a skipped time say to the event log. */
 export type ScheduleEvent =
-  | { kind: "schedule.fired"; detail: { job: string; operation: string; due: string; coalesced: number; error?: string } }
-  | { kind: "schedule.skipped"; detail: { job: string; due: string } };
+  | { kind: "schedule.fired"; detail: { job: string; operation: string; due: string; coalesced: number; more?: boolean; error?: string } }
+  | { kind: "schedule.skipped"; detail: { job: string; due: string; more?: boolean } };
 
 export interface SchedulesOptions {
   readonly jobs: readonly Job[];
@@ -55,7 +62,7 @@ export class Schedules {
   async ask(): Promise<void> {
     const { jobs, store, now, graceMs } = this.options;
     const at = now();
-    const due: { job: Job; onTime: Date[]; late: Date[] }[] = [];
+    const due: { job: Job; onTime: Date[]; late: Date[]; more: boolean }[] = [];
     try {
       const state = store.read();
       let changed = false;
@@ -67,11 +74,11 @@ export class Schedules {
           changed = true;
           continue;
         }
-        const times = dueTimes(job, new Date(through), at);
+        const { times, more } = dueTimes(job, new Date(through), at);
         if (times.length === 0) continue;
         state[job.name] = at.toISOString();
         changed = true;
-        due.push({ job, onTime: times.filter((time) => at.getTime() - time.getTime() <= graceMs), late: times.filter((time) => at.getTime() - time.getTime() > graceMs) });
+        due.push({ job, onTime: times.filter((time) => at.getTime() - time.getTime() <= graceMs), late: times.filter((time) => at.getTime() - time.getTime() > graceMs), more });
       }
       if (changed) store.write(state);
       this.unreadable = undefined;
@@ -83,17 +90,22 @@ export class Schedules {
       return;
     }
 
-    for (const { job, onTime, late } of due) {
-      for (const time of onTime) await this.fire(job, time, 0);
+    for (const { job, onTime, late, more } of due) {
       if (job.missed === "skip") {
-        for (const time of late) this.options.record({ kind: "schedule.skipped", detail: { job: job.name, due: time.toISOString() } });
-      } else if (late.length > 0) {
-        await this.fire(job, late[late.length - 1]!, late.length - 1);
+        late.forEach((time, i) => this.options.record({ kind: "schedule.skipped", detail: { job: job.name, due: time.toISOString(), ...(more && i === late.length - 1 ? { more } : {}) } }));
+        for (const time of onTime) await this.fire(job, time, 0, false);
+      } else if (onTime.length === 0 && late.length > 0) {
+        // A gap with nothing on time after it: one catch-up, for the latest time it held.
+        await this.fire(job, late[late.length - 1]!, late.length - 1, more);
+      } else {
+        // The gap is folded into the first time that is on time, so a gap and the time
+        // after it are one firing and not two.
+        for (const [i, time] of onTime.entries()) await this.fire(job, time, i === 0 ? late.length : 0, i === 0 && more);
       }
     }
   }
 
-  private async fire(job: Job, time: Date, coalesced: number): Promise<void> {
+  private async fire(job: Job, time: Date, coalesced: number, more: boolean): Promise<void> {
     let error: string | undefined;
     try {
       error = await this.options.fire(job);
@@ -102,16 +114,17 @@ export class Schedules {
     }
     this.options.record({
       kind: "schedule.fired",
-      detail: { job: job.name, operation: job.operation, due: time.toISOString(), coalesced, ...(error === undefined ? {} : { error }) },
+      detail: { job: job.name, operation: job.operation, due: time.toISOString(), coalesced, ...(more ? { more } : {}), ...(error === undefined ? {} : { error }) },
     });
   }
 }
 
-/** Every due time after `through` up to and including `at`, oldest first. */
-function dueTimes(job: Job, through: Date, at: Date): Date[] {
+/** The due times after `through` up to and including `at`, oldest first, and whether more followed the cap. */
+function dueTimes(job: Job, through: Date, at: Date): { times: Date[]; more: boolean } {
   const times: Date[] = [];
-  for (let next = job.next(through); next !== null && next.getTime() <= at.getTime(); next = job.next(next)) times.push(next);
-  return times;
+  let next = job.next(through);
+  for (; next !== null && next.getTime() <= at.getTime() && times.length < MAX_TIMES; next = job.next(next)) times.push(next);
+  return { times, more: next !== null && next.getTime() <= at.getTime() };
 }
 
 /** The state as one JSON file under the profile's state, replaced whole, so a crash leaves the old one. */

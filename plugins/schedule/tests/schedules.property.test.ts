@@ -110,11 +110,14 @@ describe("a schedule over any gap the loop was down", () => {
           const dues = duesIn(jobs[0]!, START, wake);
           const late = dues.filter((due) => wake.getTime() - due.getTime() > GRACE).map((due) => due.toISOString());
           const onTime = dues.length - late.length;
-          const catchUps = fired.length - onTime;
           const skipped = events.flatMap((event) => (event.kind === "schedule.skipped" ? [event.detail.due] : []));
+          const folded = events.flatMap((event) => (event.kind === "schedule.fired" ? [event.detail.coalesced] : []));
 
-          expect(catchUps).toBe(missed === "once" && late.length > 0 ? 1 : 0);
+          // A gap is one firing: a catch-up when nothing on time follows it, else part of the first time that is.
+          expect(fired.length).toBe(missed === "once" && onTime === 0 && late.length > 0 ? 1 : onTime);
           expect(skipped).toEqual(missed === "skip" ? late : []);
+          // Every due time is a firing, or folded into one, or skipped: none is lost and none is counted twice.
+          expect(fired.length + folded.reduce((sum, n) => sum + n, 0) + skipped.length).toBe(dues.length);
         },
       ),
     );

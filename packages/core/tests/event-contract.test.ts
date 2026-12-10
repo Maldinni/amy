@@ -108,6 +108,11 @@ describe("the schedule's lines", () => {
     expect(checkEvent({ ...fired, detail: { ...fired.detail, error: "amy.input: refused" } })).toEqual([]);
   });
 
+  it("accepts the mark that more due times followed the ones listed", () => {
+    expect(checkEvent({ ...fired, detail: { ...fired.detail, more: true } })).toEqual([]);
+    expect(checkEvent({ at: AT, kind: "schedule.skipped", detail: { job: "monday", due: AT, more: true } })).toEqual([]);
+  });
+
   it("accepts a due time that was skipped", () => {
     expect(checkEvent({ at: AT, kind: "schedule.skipped", detail: { job: "monday", due: AT } })).toEqual([]);
   });

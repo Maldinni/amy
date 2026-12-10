@@ -17,12 +17,12 @@ export const configSchema = {
   },
   missed: {
     type: "string",
-    description: "what a due time the loop was not running for becomes: `once` runs one catch-up per job and gap, `skip` runs none. A job's own `missed` wins",
+    description: "what a due time the loop was not running for becomes: `once` runs one catch-up per job and gap, folded into the first time after it that is on time, and `skip` runs none. A gap lists at most 1000 times per turn, and the line says when more followed. A job's own `missed` wins",
     default: "once",
   },
   graceMs: {
     type: "number",
-    description: "how late a firing may run and still be on time rather than missed, which is one loop turn and the work it waits behind",
+    description: "how late a firing may run and still be on time rather than missed, which is one loop turn and the work it waits behind. A turn held longer than this, by a long agent run, is a gap like a sleep: under `once` the time runs late as a catch-up, under `skip` it is skipped, not delayed",
     default: 5 * 60 * 1000,
   },
 } satisfies ConfigSchema;

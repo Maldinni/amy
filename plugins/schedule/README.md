@@ -47,9 +47,9 @@ plugins:
 
 | Setting | Type | Required | Default | What it is |
 | :-- | :-- | :-- | :-- | :-- |
-| `graceMs` | `number` | no | `300000` | how late a firing may run and still be on time rather than missed, which is one loop turn and the work it waits behind |
+| `graceMs` | `number` | no | `300000` | how late a firing may run and still be on time rather than missed, which is one loop turn and the work it waits behind. A turn held longer than this, by a long agent run, is a gap like a sleep: under `once` the time runs late as a catch-up, under `skip` it is skipped, not delayed |
 | `jobs` | `record` | no | `{}` | the jobs, by name: `{ cron, operation, input, timezone, missed }`. `cron` is a five or six field expression, `operation` the id of a mounted operation that writes only the queue, and `input` what it is called with |
-| `missed` | `string` | no | `once` | what a due time the loop was not running for becomes: `once` runs one catch-up per job and gap, `skip` runs none. A job's own `missed` wins |
+| `missed` | `string` | no | `once` | what a due time the loop was not running for becomes: `once` runs one catch-up per job and gap, folded into the first time after it that is on time, and `skip` runs none. A gap lists at most 1000 times per turn, and the line says when more followed. A job's own `missed` wins |
 | `timezone` | `string` | no | `""` | the time zone every cron is read in, as an IANA name like `America/Sao_Paulo`; empty is the machine's own. A job's own `timezone` wins |
 
 Every field is checked at boot against the schema this package declares. A key that is

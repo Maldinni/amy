@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { Event, EventLog, HostServices, NodeCommandRunner, Plugin, checkEvent, defineOperation, mount } from "@amykit/core";
 import { FileQueue, plugin as fileQueue } from "@amykit/plugin-file-queue";
-import { FileScheduleStore, Schedules, plugin as schedule } from "../src/index.js";
+import { FileScheduleStore, ScheduleEvent, ScheduleState, Schedules, plugin as schedule, readJobs } from "../src/index.js";
 
 /** An operation that does what `amy btw` does to the queue and nothing else: one item, named by its input. */
 const enqueueItem = defineOperation({
@@ -112,6 +112,58 @@ describe("a job that comes due", () => {
     await schedules.ask();
 
     expect(queue.pending()).toEqual([]);
+  });
+});
+
+describe("a gap the loop was down for", () => {
+  it("is one firing with the time after it that is on time, not a catch-up and another", async () => {
+    at = new Date("2026-12-07T05:30:00.000Z");
+    const { schedules, queue } = await profile({ hourly: { cron: "0 * * * *", operation: "test.queue-item", input: { text: "hourly" }, timezone: "UTC" } });
+    await schedules.ask();
+    at = new Date("2026-12-07T09:02:00.000Z");
+    await schedules.ask();
+
+    expect(queue.pending()).toHaveLength(1);
+    expect(log.events).toMatchObject([{ kind: "schedule.fired", detail: { due: "2026-12-07T09:00:00.000Z", coalesced: 3 } }]);
+  });
+
+  /** A job on every minute, asked once at the start and once a year later. */
+  async function ayearAsleep(missed: "once" | "skip") {
+    const events: ScheduleEvent[] = [];
+    let state: ScheduleState = {};
+    let now = new Date("2026-01-01T00:00:00.000Z");
+    const schedules = new Schedules({
+      jobs: readJobs({ jobs: { minute: { cron: "* * * * *", operation: "test.queue-item", missed, timezone: "UTC" } } }),
+      store: { read: () => ({ ...state }), write: (next) => void (state = { ...next }) },
+      now: () => now,
+      graceMs: 5 * 60 * 1000,
+      fire: async () => undefined,
+      record: (event) => void events.push(event),
+      report: () => {},
+    });
+    await schedules.ask();
+    now = new Date("2027-01-01T00:00:00.000Z");
+    const started = Date.now();
+    await schedules.ask();
+    return { events, took: Date.now() - started, state };
+  }
+
+  it("is walked a bounded number of times, and says that there were more, under once", async () => {
+    const { events, took, state } = await ayearAsleep("once");
+
+    expect(took).toBeLessThan(5000);
+    expect(events).toMatchObject([{ kind: "schedule.fired", detail: { coalesced: 999, more: true } }]);
+    expect(state.minute).toBe("2027-01-01T00:00:00.000Z");
+  });
+
+  it("is walked a bounded number of times, and says that there were more, under skip", async () => {
+    const { events, took } = await ayearAsleep("skip");
+
+    expect(took).toBeLessThan(5000);
+    expect(events).toHaveLength(1000);
+    expect(events.every((event) => event.kind === "schedule.skipped")).toBe(true);
+    expect(events.filter((event) => event.detail.more)).toEqual([events[999]]);
+    expect(events.flatMap((event) => checkEvent({ at: "2027-01-01T00:00:00.000Z", ...event }))).toEqual([]);
   });
 });
 

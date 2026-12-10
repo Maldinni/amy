@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Engine, HostServices, NodeCommandRunner, Plugin, defineOperation, mount } from "@amykit/core";
 import { FileQueue, plugin as fileQueue } from "@amykit/plugin-file-queue";
 import { plugin as schedule } from "@amykit/plugin-schedule";
+import type { Profile } from "../src/profiles.js";
 
 /** An engine that writes down what the loop asked of it, in order. */
 function engineSaying(said: string[], seen: () => string = () => ""): Engine {
@@ -95,5 +96,18 @@ describe("a loop turn", () => {
     await scheduledPass(engine, outcome.mounted);
 
     expect(said).toEqual(["discover:0", "tick", "discover:1", "tick"]);
+  });
+});
+
+describe("where the loop keeps its schedules", () => {
+  it("is the directory the doctor's check reads, for a plain profile and for a project's", async () => {
+    const { hostPaths } = await import("../src/slices.js");
+    const { stateDirectory } = await import("../src/plugin-commands.js");
+    const profile: Profile = { name: "errands", workflow: "@amykit/workflow-errand", plugins: [], takesNotes: false, takesTasks: false, settings: {} };
+    const inProject = { ...profile, project: { root: path.join(os.tmpdir(), "invoices"), phase: "workflow" as const } };
+
+    for (const each of [profile, inProject]) {
+      expect(hostPaths("/amy", each).profile).toBe(stateDirectory("/amy", each));
+    }
   });
 });

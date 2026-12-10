@@ -149,6 +149,7 @@ wrote it; a line about one piece of work names its `workId` and `state`. See
 | `operation` | `string` |
 | `due` | `string` |
 | `coalesced` | `number` |
+| `more` | `boolean?` |
 | `error` | `string?` |
 
 **`schedule.skipped`**
@@ -157,6 +158,7 @@ wrote it; a line about one piece of work names its `workId` and `state`. See
 | :-- | :-- |
 | `job` | `string` |
 | `due` | `string` |
+| `more` | `boolean?` |
 
 **`stop.enforced`**
 
