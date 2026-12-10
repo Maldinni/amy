@@ -1,5 +1,5 @@
 ---
-base: f7c921d26a01f467d6a6e7ac1cdb484bac55f919
+base: 1213de25142b13bcbf6716789b55619bba2cf8c7
 sources:
   - { id: S1, kind: friction, said: "2026-11-19: a private project's discussion step may run one read-only command and nothing else; the prompt asked the agent to keep to it, and under acceptEdits the CLI let it run any other" }
   - { id: S2, kind: code, ref: "packages/core/src/ports/Harness.ts", symbol: "AskContext", said: "a run can be marked readOnly, which a harness enforces through its own sandbox or refuses; nothing names which tools a run may use" }
