@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "gate": "installed-plugins",
-  "implementation_sha256": "0e2699c1619249451079419cf68019fa8eabcaeb0bc91bb86222c77f7488de93",
+  "implementation_sha256": "a470af1a66e2edfacbf7cb4c515a4e7734b993929c3f47cff829b83076f6eee4",
   "runs": [
     {
       "scenario": "installed-plugins",
