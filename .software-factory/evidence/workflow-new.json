@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "gate": "a-workflow-of-your-own",
-  "implementation_sha256": "69ed7fb80de4ef947be3fdab6a75cdd9e943290e4d53d2c447a01b0238a310c9",
+  "implementation_sha256": "b020a1c17fcdc353826849e98484600271789575c792f8c60eac84f3493ea7b3",
   "runs": [
     {
       "scenario": "a-workflow-of-your-own",

@@ -8,7 +8,7 @@
       "status": "passed",
       "actor": "Claude (agent), running .software-factory/evidence/schedule-scenario.sh against the built dist on Windows",
       "report": ".software-factory/evidence/schedule-run.json",
-      "report_sha256": "74ffa77ea7272e9450631f3d6885a582897b3e4fe893d9a296376cba3745254e",
+      "report_sha256": "41ced51897a24a362207da3db998d00153175be5afe3137d08ed6334aa3eee1b",
       "required_assertions": []
     }
   ]

@@ -9,7 +9,7 @@
   "observed": {
     "assertions_run": 4,
     "assertions_failed": 0,
-    "node": "v26.14.0"
+    "node": "v24.23.0"
   },
   "assertions": [
     {
