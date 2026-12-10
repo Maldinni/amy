@@ -42,48 +42,58 @@ function knownZone(zone: string): boolean {
   }
 }
 
+const isMapping = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isOperation = (value: unknown): value is string => typeof value === "string" && value !== "";
+const isZone = (value: unknown): value is string => typeof value === "string" && knownZone(value);
+/** A job's own setting, else the plugin's: absent is undefined, so a wrong value is still the job's to answer for. */
+const settingOf = (own: unknown, plugin: unknown): unknown => (own === undefined ? plugin : own);
+
+type Refuse = (setting: string, why: string) => void;
+
+/** The cron a job names in the zone it is read in, or why it cannot be. */
+function readCron(expression: unknown, timezone: unknown, refuse: Refuse): Cron | undefined {
+  if (typeof expression !== "string") {
+    refuse("cron", "must be a cron expression");
+    return undefined;
+  }
+  try {
+    return new Cron(expression, typeof timezone === "string" ? { timezone } : {});
+  } catch (error) {
+    refuse("cron", `${JSON.stringify(expression)} cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+    return undefined;
+  }
+}
+
+/** One job, or nothing and every reason it is refused pushed to `problems`. */
+function readJob(name: string, given: unknown, zone: string | undefined, missed: string, problems: string[]): Job | undefined {
+  if (!isMapping(given)) {
+    problems.push(`job \`${name}\` must be a mapping with a \`cron\` and an \`operation\``);
+    return undefined;
+  }
+  const refuse: Refuse = (setting, why) => problems.push(`job \`${name}\`: \`${setting}\` ${why}`);
+  const timezone = settingOf(given.timezone, zone);
+  const behaviour = settingOf(given.missed, missed);
+  const operation = given.operation;
+  if (!isOperation(operation)) refuse("operation", "must name an operation");
+  if (!isMissed(behaviour)) refuse("missed", `must be "once" or "skip", not ${JSON.stringify(behaviour)}`);
+  if (timezone !== undefined && !isZone(timezone)) refuse("timezone", `${JSON.stringify(timezone)} is not a time zone`);
+  const cron = readCron(given.cron, timezone, refuse);
+  if (!cron || !isOperation(operation) || !isMissed(behaviour)) return undefined;
+  return { name, operation, input: given.input ?? {}, missed: behaviour, next: (after) => cron.nextRun(after) };
+}
+
 /**
  * The jobs a profile names, each refused naming the job and the setting that
  * is wrong, so a typo is a boot refusal and not a morning that never ran.
  */
 export function readJobs(config: { jobs: Record<string, unknown>; timezone?: string; missed?: string }): Job[] {
   const problems: string[] = [];
-  const jobs: Job[] = [];
   const zone = config.timezone || undefined;
   const missed = config.missed || "once";
   if (!isMissed(missed)) problems.push(`\`missed\` must be "once" or "skip", not ${JSON.stringify(missed)}`);
   if (zone && !knownZone(zone)) problems.push(`\`timezone\` ${JSON.stringify(zone)} is not a time zone`);
 
-  for (const [name, given] of Object.entries(config.jobs)) {
-    const job = given as Record<string, unknown> | null;
-    const refuse = (setting: string, why: string) => problems.push(`job \`${name}\`: \`${setting}\` ${why}`);
-    if (typeof job !== "object" || job === null || Array.isArray(job)) {
-      problems.push(`job \`${name}\` must be a mapping with a \`cron\` and an \`operation\``);
-      continue;
-    }
-    const timezone = job.timezone === undefined ? zone : job.timezone;
-    const behaviour = job.missed === undefined ? missed : job.missed;
-    if (typeof job.operation !== "string" || job.operation === "") refuse("operation", "must name an operation");
-    if (!isMissed(behaviour)) refuse("missed", `must be "once" or "skip", not ${JSON.stringify(behaviour)}`);
-    if (timezone !== undefined && (typeof timezone !== "string" || !knownZone(timezone))) {
-      refuse("timezone", `${JSON.stringify(timezone)} is not a time zone`);
-    }
-    if (typeof job.cron !== "string") {
-      refuse("cron", "must be a cron expression");
-      continue;
-    }
-    let cron: Cron;
-    try {
-      cron = new Cron(job.cron, { ...(typeof timezone === "string" ? { timezone } : {}) });
-    } catch (error) {
-      refuse("cron", `${JSON.stringify(job.cron)} cannot be read: ${error instanceof Error ? error.message : String(error)}`);
-      continue;
-    }
-    if (typeof job.operation === "string" && isMissed(behaviour)) {
-      jobs.push({ name, operation: job.operation, input: job.input ?? {}, missed: behaviour, next: (after) => cron.nextRun(after) });
-    }
-  }
-
+  const jobs = Object.entries(config.jobs).flatMap(([name, given]) => readJob(name, given, zone, missed, problems) ?? []);
   if (problems.length > 0) throw new Error(problems.join("; "));
   return jobs;
 }

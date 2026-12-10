@@ -60,48 +60,55 @@ export class Schedules {
   constructor(private readonly options: SchedulesOptions) {}
 
   async ask(): Promise<void> {
-    const { jobs, store, now, graceMs } = this.options;
-    const at = now();
-    const due: { job: Job; onTime: Date[]; late: Date[]; more: boolean }[] = [];
+    let found: Found[];
     try {
-      const state = store.read();
-      let changed = false;
-      for (const job of jobs) {
-        const through = state[job.name];
-        // First sight of a job: nothing before it was ever due for it.
-        if (through === undefined) {
-          state[job.name] = at.toISOString();
-          changed = true;
-          continue;
-        }
-        const { times, more } = dueTimes(job, new Date(through), at);
-        if (times.length === 0) continue;
-        state[job.name] = at.toISOString();
-        changed = true;
-        due.push({ job, onTime: times.filter((time) => at.getTime() - time.getTime() <= graceMs), late: times.filter((time) => at.getTime() - time.getTime() > graceMs), more });
-      }
-      if (changed) store.write(state);
-      this.unreadable = undefined;
+      found = this.settle(this.options.now());
     } catch (error) {
-      // Said once per cause, not every turn; and nothing fires until it is fixed.
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== this.unreadable) this.options.report(`schedules did not run: ${message}`);
-      this.unreadable = message;
+      this.cannotRead(error);
       return;
     }
+    for (const times of found) await this.run(times);
+  }
 
-    for (const { job, onTime, late, more } of due) {
-      if (job.missed === "skip") {
-        late.forEach((time, i) => this.options.record({ kind: "schedule.skipped", detail: { job: job.name, due: time.toISOString(), ...(more && i === late.length - 1 ? { more } : {}) } }));
-        for (const time of onTime) await this.fire(job, time, 0, false);
-      } else if (onTime.length === 0 && late.length > 0) {
-        // A gap with nothing on time after it: one catch-up, for the latest time it held.
-        await this.fire(job, late[late.length - 1]!, late.length - 1, more);
-      } else {
-        // The gap is folded into the first time that is on time, so a gap and the time
-        // after it are one firing and not two.
-        for (const [i, time] of onTime.entries()) await this.fire(job, time, i === 0 ? late.length : 0, i === 0 && more);
+  /** What is due, with every job's state moved past it and written before anything fires. */
+  private settle(at: Date): Found[] {
+    const { jobs, store, graceMs } = this.options;
+    const state = store.read();
+    const found: Found[] = [];
+    let changed = false;
+    for (const job of jobs) {
+      const through = state[job.name];
+      const times = through === undefined ? undefined : dueSince(job, new Date(through), at, graceMs);
+      // First sight of a job: nothing before it was ever due for it.
+      if (through === undefined || times) {
+        state[job.name] = at.toISOString();
+        changed = true;
       }
+      if (times) found.push(times);
+    }
+    if (changed) store.write(state);
+    this.unreadable = undefined;
+    return found;
+  }
+
+  /** Said once per cause, not every turn; and nothing fires until it is fixed. */
+  private cannotRead(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message !== this.unreadable) this.options.report(`schedules did not run: ${message}`);
+    this.unreadable = message;
+  }
+
+  private async run({ job, onTime, late, more }: Found): Promise<void> {
+    if (job.missed === "skip") {
+      late.forEach((time, i) => this.options.record({ kind: "schedule.skipped", detail: { job: job.name, due: time.toISOString(), ...(more && i === late.length - 1 ? { more } : {}) } }));
+      for (const time of onTime) await this.fire(job, time, 0, false);
+    } else if (onTime.length === 0) {
+      // A gap with nothing on time after it: one catch-up, for the latest time it held.
+      await this.fire(job, late[late.length - 1]!, late.length - 1, more);
+    } else {
+      // The gap is folded into the first time that is on time, so a gap and the time
+      // after it are one firing and not two.
+      for (const [i, time] of onTime.entries()) await this.fire(job, time, i === 0 ? late.length : 0, i === 0 && more);
     }
   }
 
@@ -117,6 +124,22 @@ export class Schedules {
       detail: { job: job.name, operation: job.operation, due: time.toISOString(), coalesced, ...(more ? { more } : {}), ...(error === undefined ? {} : { error }) },
     });
   }
+}
+
+/** One job's due times in a turn, told apart by whether they are still on time. */
+interface Found {
+  readonly job: Job;
+  readonly onTime: Date[];
+  readonly late: Date[];
+  readonly more: boolean;
+}
+
+/** What a job has come due for since `through`, nothing when nothing. */
+function dueSince(job: Job, through: Date, at: Date, graceMs: number): Found | undefined {
+  const { times, more } = dueTimes(job, through, at);
+  if (times.length === 0) return undefined;
+  const isLate = (time: Date) => at.getTime() - time.getTime() > graceMs;
+  return { job, onTime: times.filter((time) => !isLate(time)), late: times.filter(isLate), more };
 }
 
 /** The due times after `through` up to and including `at`, oldest first, and whether more followed the cap. */
