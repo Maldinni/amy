@@ -26,12 +26,21 @@ touches:
   - plugins/schedule/tests/schedules.property.test.ts
   - plugins/schedule/tests/plugin.test.ts
   - packages/core/events.json
+  - packages/core/src/ports/EventLog.ts
   - packages/core/tests/event-contract.test.ts
   - packages/cli/src/index.ts
   - packages/cli/tests/schedules.test.ts
   - registry/plugin-schedule.json
+  - registry/core.json
+  - registry/cli.json
   - docs/reference/plugins.md
+  - docs/reference/events.md
   - docs/concepts/events.md
+  - docs/concepts/plugins.md
+  - docs/concepts/architecture.md
+  - docs/catalog/index.md
+  - docs/development/documentation.md
+  - docs/development/the-gate.md
   - tsconfig.json
   - tsconfig.tests.json
   - vitest.config.ts
@@ -51,6 +60,7 @@ criteria:
 crosses:
   - { mechanism: queue-and-store, answer: works, proof: "deferred:A1; a firing enqueues through the operation's own write, never the queue directly" }
   - { mechanism: events-and-notifications, answer: works, proof: "deferred:test:packages/core/tests/event-contract.test.ts" }
+  - { mechanism: tracker-and-host-writes, answer: n/a, why: "only two kinds join the event log's union; no tracker or code host write changes, and a job calls an operation that writes only the queue" }
 guarantee:
   - { holds: "a schedule fires each due time at most once, and only while its profile's loop runs", not_against: "a clock moved backwards by hand, which may fire a time again" }
   - { holds: "a firing only puts work on the queue, through an operation that writes nothing else", not_against: "what the work it queued then does once a workflow picks it up" }
