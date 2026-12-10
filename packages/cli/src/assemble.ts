@@ -105,6 +105,8 @@ export interface ChatParts {
   readonly rungs: ReadonlyMap<string, Rung>;
   /** The agents' budget, when the mount has one: the chat is charged to it only under chat.budget. */
   readonly budget?: Budget;
+  /** What a chat-only mount found wrong with `chat.ladder`: the chat stays up and says it, as it does for a workflow that did not mount. */
+  readonly problems?: readonly string[];
 }
 
 /**
@@ -169,8 +171,9 @@ export async function assembleChat(
   }
   const host = { runner: services.runner, now: () => new Date(), log: services.log(place.log), paths: hostPaths(place.base, profile), readOnly: services.readOnly };
   const together = await mount(plugins, slices, host).catch(() => undefined);
-  if (together?.ok) return chatPartsOf(together.mounted);
-  return await recoverChatParts(plugins, slices, host);
+  const parts = together?.ok ? chatPartsOf(together.mounted) : await recoverChatParts(plugins, slices, host);
+  const problems = chatLadderProblems(config.chat.ladder ?? [], parts);
+  return problems.length > 0 ? { ...parts, problems } : parts;
 }
 
 /**

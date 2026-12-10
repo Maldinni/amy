@@ -278,10 +278,10 @@ describe("the chat's ladder and skills are typed keys of the chat section (A7)",
     const { loadConfigFrom } = await import("../src/config.js");
     const relay = (slice: string) => `plugins:\n  "@amykit/plugin-agent-relay":\n    ${slice}\n`;
 
-    expect(() => loadConfigFrom("/state", "agent:\n  ladderByStep:\n    chat: [claude:opus]\n")).toThrow("it is `chat.ladder` now");
-    expect(() => loadConfigFrom("/state", relay("ladderByStep: { chat: [claude:opus] }"))).toThrow("it is `chat.ladder` now");
-    expect(() => loadConfigFrom("/state", "skills:\n  chat: [/amy-groom]\n")).toThrow("they are `chat.skills` now");
-    expect(() => loadConfigFrom("/state", relay("skills: { chat: [/amy-groom] }"))).toThrow("they are `chat.skills` now");
+    expect(() => loadConfigFrom("/state", "agent:\n  ladderByStep:\n    chat: [claude:opus]\n")).toThrow("the chat's ladder is `chat.ladder`");
+    expect(() => loadConfigFrom("/state", relay("ladderByStep: { chat: [claude:opus] }"))).toThrow("the chat's ladder is `chat.ladder`");
+    expect(() => loadConfigFrom("/state", "skills:\n  chat: [/amy-groom]\n")).toThrow("the chat's skills are `chat.skills`");
+    expect(() => loadConfigFrom("/state", relay("skills: { chat: [/amy-groom] }"))).toThrow("the chat's skills are `chat.skills`");
     expect(() => loadConfigFrom("/state", "agent:\n  ladderByStep:\n    triage: [claude:haiku]\nskills:\n  triage: [/logion]\n")).not.toThrow();
   });
 

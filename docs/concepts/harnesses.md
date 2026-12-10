@@ -162,9 +162,10 @@ skills:
 
 The skill's invocation goes first and amy's instructions follow, so the answer
 comes back in the same shape whoever wrote it. A key must be a step that
-reaches the `agent` port; any other key is refused. A skill must be installed, meaning a directory holding a `SKILL.md`
-under `~/.amy/skills` or the roots the config names, and otherwise the mount
-is refused, naming what there was to choose from. A step's skill is looked up
+reaches the `agent` port; any other key is refused. A skill must be installed,
+meaning a directory holding a `SKILL.md` under `~/.amy/skills` or the roots the
+config names, and otherwise the mount is refused, naming what there was to
+choose from. A step's skill is looked up
 in that order, so amy's own copy is the one a step uses when both hold it.
 
 A harness's own skills are not looked in unless the config asks for them, by
@@ -219,7 +220,7 @@ that does not complete goes to the next rung, and the answer says which gave
 it; an abandoned one stops. `/harness` pins one rung until `/new`. A rung
 nobody contributes is refused at boot; one `chat.budget` leaves out is skipped
 and named in the reply. Why: [the chat climbs its own
-ladder](../../docs/design/the-chat-climbs-its-own-ladder.md).
+ladder](../design/the-chat-climbs-its-own-ladder.md).
 
 The skill ladder says **who should do the step**. The harness ladder under it
 says **where to go when the one asked could not**. Each skill is tried across

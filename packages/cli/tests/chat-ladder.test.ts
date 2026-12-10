@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CommandResult, Conversation, Event, HostServices, answerTheChat, mount } from "@amykit/core";
 import { SpecTable } from "@amykit/model-specs";
 import { printingChild } from "@amykit/test-fixtures";
-import { chatLadderProblems, chatPartsOf } from "../src/assemble.js";
+import { assembleChat, chatLadderProblems, chatPartsOf } from "../src/assemble.js";
 import { pricedForTheCeiling } from "../src/chat-pricing.js";
 import { loadConfigFrom } from "../src/config.js";
 import { load } from "../src/loader.js";
@@ -92,12 +92,12 @@ function chatOf() {
     say: async (_place: string, text: string) => (said.push(text), String(said.length)),
     revise: async () => undefined,
   } as unknown as Conversation;
-  return { conversation, said, write: (text: string) => pending.push({ id: `m${pending.length}`, at: new Date().toISOString(), author: "op", text, place: "chat" }) };
+  return { conversation, said, write: (text: string, place = "chat") => pending.push({ id: `m${pending.length}`, at: new Date().toISOString(), author: "op", text, place }) };
 }
 
 describe("a chat ladder of models (A4)", () => {
   it("starts each harness's own CLI with the model its rung names, and logs the run against that harness and model", async () => {
-    const world = await mounted("[claude:opus, codex:gpt-5, hermes:qwen]", { claude: false, codex: false });
+    const world = await mounted("[claude:opus, codex:gpt-5, hermes:qwen]", { claude: false, codex: true });
     const chat = chatOf();
     const events: Event[] = [];
     const desk = {
@@ -112,8 +112,10 @@ describe("a chat ladder of models (A4)", () => {
       act: async () => ({ text: "" }),
       spend: { budget: { mayStart: () => ({ ok: true as const }) }, log: { append: (event: Event) => void events.push(event), read: () => [...events] } },
     };
-    // An action turn, because hermes -z cannot run read-only and would refuse a plain question.
-    chat.write("/action say hi");
+    // A read-only question climbs past claude to codex; hermes -z cannot run read-only, so it is pinned for an action turn.
+    chat.write("say hi");
+    chat.write("/harness hermes:qwen", "hermes");
+    chat.write("/action say hi", "hermes");
 
     await answerTheChat(desk);
 
@@ -124,10 +126,10 @@ describe("a chat ladder of models (A4)", () => {
     expect(started("hermes")[started("hermes").indexOf("-m") + 1]).toBe("qwen");
     expect(events.filter((event) => event.kind === "agent.run").map((event) => [event.workId, event.detail?.harness, event.detail?.model, event.detail?.outcome])).toEqual([
       ["chat", "claude", "opus", "failed"],
-      ["chat", "codex", "gpt-5", "failed"],
+      ["chat", "codex", "gpt-5", "completed"],
       ["chat", "hermes", "qwen", "completed"],
     ]);
-    expect(chat.said.at(-1)).toMatch(/^hermes:qwen answered; claude:opus, codex:gpt-5 did not finish this turn\./);
+    expect(chat.said).toContain("codex:gpt-5 answered; claude:opus did not finish this turn.\n\ncodex says hi");
   });
 
   it("answers with codex and the model it names when that rung is first", async () => {
@@ -155,6 +157,19 @@ describe("a chat ladder of models (A4)", () => {
 });
 
 describe("a chat ladder rung the chat cannot offer (A5)", () => {
+  it("is said by a chat-only mount too, so a typo is not skipped in silence when the workflow does not mount", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "amy-chat-only-"));
+    dirs.push(root);
+    const config = loadConfigFrom(root, "chat:\n  ladder: [claude:opus, clade:opus]\n");
+    const profile: Profile = { ...PROFILE, plugins: ["@amykit/plugin-claude"] };
+    const runner = { run: async (): Promise<CommandResult> => ({ ok: true, exitCode: 0, stdout: "", stderr: "" }), spawn: () => printingChild(async () => ({ ok: true, exitCode: 0, stdout: "", stderr: "" })) } as unknown as HostServices["runner"];
+
+    const parts = await assembleChat(root, config, profile, { runner, load, log: () => ({ append: () => undefined, read: () => [] }), host: [] });
+
+    expect([...parts.harnesses.keys()]).toEqual(["claude:opus"]);
+    expect(parts.problems).toEqual(["`chat.ladder` names `clade:opus`, which no harness contributed. Contributed: claude:opus"]);
+  });
+
   it("is refused at boot when no harness contributes it, as the relay refuses an agent.ladder one", async () => {
     const world = await mounted("[claude:opus]", { claude: true, codex: true });
 

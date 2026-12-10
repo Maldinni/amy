@@ -920,7 +920,7 @@ async function mountForLoop(profile: Profile, config: AmyConfig, supervised: boo
   // loop waits instead, and a change to the config or the workflow is the
   // restart that mounts it.
   console.error(`${new Date().toISOString()} ${chat ? "only the chat runs" : "nothing runs"} until the workflow mounts${supervised ? "; a change to the config or the workflow restarts the loop" : ""}`);
-  return { mountProblem: assembled.problems.join("; "), linkable: linkableHarnesses(parts), ...chargedTo(config, profile, parts) };
+  return { mountProblem: [...new Set([...assembled.problems, ...(parts.problems ?? [])])].join("; "), linkable: linkableHarnesses(parts), ...chargedTo(config, profile, parts) };
 }
 
 /**

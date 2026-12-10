@@ -1609,6 +1609,41 @@ describe("the chat climbs its own ladder (A1, A2, A3, A6)", () => {
     expect(opus.asked).toEqual([]);
   });
 
+  it("does not ask another rung of an action turn that failed, since the failed run may have written already (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:haiku": haiku.cli, "claude:opus": opus.cli }, { ladder: ["claude:haiku", "claude:opus"] });
+    chat.write("/action write the file");
+
+    await answerTheChat(desk);
+
+    expect(opus.asked).toEqual([]);
+    expect(last(chat.said)).toMatch(/^claude:haiku did not finish this turn/);
+    expect(last(chat.said)).toMatch(/claude:haiku may have changed this place before it stopped, so no other rung was asked; `\/harness <name>` pins another\.$/);
+  });
+
+  it("says the ceiling stopped the climb when it did (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    let spent = false;
+    const budget = { mayStart: () => (spent ? { ok: false as const, window: "perDay", measure: "costUsd" as const, used: 9, limit: 10, stopAt: 0.9, retryAfterMs: 1, reason: "spent" } : { ok: true as const }) };
+    haiku.cli.ask = async () => {
+      spent = true;
+      return { text: "", run: { outcome: "failed", tokens: NO_TOKENS, durationMs: 1 } as never };
+    };
+    const { desk } = deskOf(chat.conversation, { "claude:opus": opus.cli, "claude:haiku": haiku.cli }, {
+      ladder: ["claude:haiku", "claude:opus"],
+      spend: { budget, log: { append: () => undefined, read: () => [] } },
+    });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toMatch(/claude:opus was not asked: spent\.$/);
+  });
+
   it("pins one rung with /harness and climbs nowhere from it, until /new returns to the ladder (A3)", async () => {
     const chat = chatOf();
     const haiku = rung("claude:haiku", ["completed"]);

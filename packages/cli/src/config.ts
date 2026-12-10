@@ -632,8 +632,8 @@ function namesIn(chat: unknown, key: "ladder" | "skills"): string[] {
 function refusedChatSteps(parsed: Partial<AmyConfig>): void {
   const relay = parsed.plugins?.["@amykit/plugin-agent-relay"] as { ladderByStep?: unknown; skills?: unknown } | undefined;
   const wrote = (map: unknown) => isRecord(map) && Object.hasOwn(map, "chat");
-  if (wrote(parsed.agent?.ladderByStep) || wrote(relay?.ladderByStep)) throw new Error("`ladderByStep.chat` is where the chat's ladder used to live — it is `chat.ladder` now, beside `chat.budget`");
-  if (wrote(parsed.skills) || wrote(relay?.skills)) throw new Error("`skills.chat` is where the chat's skills used to live — they are `chat.skills` now, beside `chat.budget`");
+  if (wrote(parsed.agent?.ladderByStep) || wrote(relay?.ladderByStep)) throw new Error("`ladderByStep.chat` is not read any more: the chat's ladder is `chat.ladder`, beside `chat.budget`. Move its list there in the config");
+  if (wrote(parsed.skills) || wrote(relay?.skills)) throw new Error("`skills.chat` is not read any more: the chat's skills are `chat.skills`, beside `chat.budget`. Move its list there in the config");
 }
 
 function fromParsed(parsed: Partial<AmyConfig>): AmyConfig {

@@ -482,7 +482,7 @@ interface TurnAnswer {
   readonly outcome: "completed" | "failed" | "refused";
   readonly text?: string;
   readonly refused?: string;
-  /** The run ended without an answer and was not abandoned, so the ladder's next rung may be asked. */
+  /** A read-only run ended without an answer and was not abandoned, so the ladder's next rung may be asked. */
   readonly climbs?: boolean;
 }
 
@@ -527,13 +527,23 @@ async function answerTurn(
   };
   const tried = [first.name];
   let answer = await ask(first);
+  const notes = [...chosen.notes];
   for (const rung of rest) {
+    if (!answer.climbs) break;
     // Each run is charged as it ends, so a ceiling the last one reached stops the climb.
-    if (!answer.climbs || budgetStops(desk)) break;
+    const stops = budgetStops(desk);
+    if (stops) {
+      notes.push(`${rung.name} was not asked: ${stops}.`);
+      break;
+    }
     tried.push(rung.name);
     answer = await ask(rung);
   }
-  return noted(answer, chosen.notes, tried);
+  // A turn that may write is never replayed on another rung: the run that failed may have written already, and the work would be done twice.
+  if (turn.writes && answer.outcome === "failed" && rest.length > 0) {
+    notes.push(`${answer.harness} may have changed this place before it stopped, so no other rung was asked; \`/harness <name>\` pins another.`);
+  }
+  return noted(answer, notes, tried);
 }
 
 /** What the person reads beside an answer: the rungs left out, and which rung answered or that none did. */
@@ -805,7 +815,7 @@ function answerIn(reply: HarnessReply, name: string, names: readonly string[], w
     const detail = (typeof reply.run.output === "string" ? reply.run.output.trim() : "") || reply.text.trim();
     const other = names.find((one) => one !== name);
     const ran = writes ? "" : " so nothing ran.";
-    return { harness: name, outcome: "failed", climbs: reply.run.outcome !== "abandoned", refused: `${name} did not finish this turn (${reply.run.outcome})${ran}${detail ? ` ${detail}${writes ? "" : "."}` : ""}${other ? `\nAnother can: /harness ${other}` : ""}` };
+    return { harness: name, outcome: "failed", climbs: !writes && reply.run.outcome !== "abandoned", refused: `${name} did not finish this turn (${reply.run.outcome})${ran}${detail ? ` ${detail}${writes ? "" : "."}` : ""}${other ? `\nAnother can: /harness ${other}` : ""}` };
   }
   // A turn that was meant to write may have written before it said nothing: only a read-only one ran nothing.
   if (!reply.text.trim()) return { harness: name, outcome: "failed", refused: writes ? `${name} answered nothing, and it may have changed this place before it stopped.` : `${name} answered nothing, so nothing ran.` };
