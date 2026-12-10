@@ -447,7 +447,7 @@ function legacyBriefDirectory(config: AmyConfig): string {
  */
 function harnessSlice(config: AmyConfig, profile: Profile, harness: string): Record<string, unknown> {
   const agent = effectiveAgent(config, profile);
-  const fromLadder = tiersFor(everyLadderEntry(agent), harness);
+  const fromLadder = tiersFor(everyLadderEntry(config, profile), harness);
 
   // A harness is told how to run and nothing about where work lives: the
   // agent only answers, in the directory its caller hands it.
@@ -479,11 +479,20 @@ export function tiersFor(ladder: readonly string[], harness: string): string[] {
  * Reading only the default would refuse that mount at boot, correctly but
  * for a reason nobody could see from the config they wrote.
  */
-function everyLadderEntry(agent: AmyConfig["agent"]): string[] {
+function everyLadderEntry(config: AmyConfig, profile: Profile): string[] {
+  const agent = effectiveAgent(config, profile);
   return [
     ...(agent.ladder ?? []),
     ...Object.values(agent.ladderByStep ?? {}).flat(),
+    // The chat's own rungs mount their harness and are contributed the same way.
+    ...(config.chat.ladder ?? []),
   ];
+}
+
+/** The rungs the chat climbs: `chat.ladder`, else the agents' ladder, else none and the first mounted answers. */
+export function chatLadder(config: AmyConfig, profile: Profile): string[] {
+  const own = config.chat.ladder ?? [];
+  return own.length > 0 ? own : effectiveAgent(config, profile).ladder ?? [];
 }
 
 /** Whether a ladder mentions a harness at all, which is what mounts it. */
@@ -498,7 +507,7 @@ export function pluginList(config: AmyConfig, profile: Profile): string[] {
     return withBriefStore(profile, explicit);
   }
 
-  const ladder = everyLadderEntry(effectiveAgent(config, profile));
+  const ladder = everyLadderEntry(config, profile);
 
   // A channel nobody configured should not be mounted, or the fan-out would
   // announce into a target that is not there. Same reasoning for a harness:

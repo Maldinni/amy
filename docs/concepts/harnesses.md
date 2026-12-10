@@ -162,8 +162,7 @@ skills:
 
 The skill's invocation goes first and amy's instructions follow, so the answer
 comes back in the same shape whoever wrote it. A key must be a step that
-reaches the `agent` port, or `chat` for the conversation itself; any other key
-is refused. A skill must be installed, meaning a directory holding a `SKILL.md`
+reaches the `agent` port; any other key is refused. A skill must be installed, meaning a directory holding a `SKILL.md`
 under `~/.amy/skills` or the roots the config names, and otherwise the mount
 is refused, naming what there was to choose from. A step's skill is looked up
 in that order, so amy's own copy is the one a step uses when both hold it.
@@ -191,11 +190,12 @@ harness which cannot be handed one is refused at boot, naming the step and
 the rung, rather than sending the skill's name with nothing behind it.
 [a skill reaches every harness](../design/a-skill-reaches-every-harness.md)
 
-A `chat` ladder is what a message may start with:
+The chat is the core's, not a step, so its settings sit in `chat`, beside
+`chat.budget`. `chat.skills` is what a message may start with:
 
 ```yaml
-skills:
-  chat: [/amy-groom]
+chat:
+  skills: [/amy-groom]
 ```
 
 With that mounted, `/amy-groom <ticket>` in the chat is an `/action` turn
@@ -205,6 +205,21 @@ next message needs no prefix; `/new` ends it. A `/skill` the ladder does not
 name is answered with the ones it does, and nothing runs.
 [A skill is asked for in the chat](../design/a-skill-is-asked-for-in-the-chat.md)
 has the whole shape, including how a section with newlines is written.
+
+`chat.ladder` chooses the model, `chat.skills` the method:
+
+```yaml
+chat:
+  ladder: [claude:haiku, claude:opus]
+```
+
+Not pinned by `/harness`, a conversation is answered by the first rung of
+`chat.ladder`, else of `agent.ladder`, else the first mounted harness. A run
+that does not complete goes to the next rung, and the answer says which gave
+it; an abandoned one stops. `/harness` pins one rung until `/new`. A rung
+nobody contributes is refused at boot; one `chat.budget` leaves out is skipped
+and named in the reply. Why: [the chat climbs its own
+ladder](../../plans/the-chat-climbs-its-own-ladder.md).
 
 The skill ladder says **who should do the step**. The harness ladder under it
 says **where to go when the one asked could not**. Each skill is tried across

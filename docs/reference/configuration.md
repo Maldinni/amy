@@ -28,7 +28,7 @@ against the schema it declares, and the plugin reads them back typed by it:
 | `forks` | `string` | `""` | Where forks go when `--to` names no place; empty means the default — the project of a workflow of your own, or the profile's directory in AMY_HOME. |
 | `autoUpdate` | `AutoUpdateConfig` | `DEFAULT_AUTO_UPDATE` | One machine-wide cadence, persisted separately for every profile. |
 | `autoUpdateSource` | `unknown` |  | A scalar/null source value retained so malformed YAML cannot become valid. |
-| `chat` | `{ budget: boolean }` | `{ budget: false }` | The chat amy answers in. A conversation is not work: unless `budget` is on, its agent runs are held to no ceiling and kept out of the ledger the work is admitted against. |
+| `chat` | `{ budget: boolean; /** Which contributed agents the chat climbs, as `agent.ladder` names them; unset, the agents' ladder. */ ladder?: string[]; /** The skills a message may start with, by name. */ skills?: string[]; }` | `{ budget: false }` | The chat amy answers in. A conversation is not work: unless `budget` is on, its agent runs are held to no ceiling and kept out of the ledger the work is admitted against. |
 | `chatSource` | `unknown` |  | The `chat` block as written, kept so a malformed one is refused rather than defaulted. |
 | `retentionDays` | `number` | `7` |  |
 | `staleClaimMs` | `number` | `30 * 60 * 1000` |  |
@@ -157,6 +157,15 @@ autoUpdate:
   enabled: true
   timing: before
   everyRuns: 20
+
+# The chat answers with the first rung of its own ladder, else of agent.ladder,
+# and climbs to the next when an answer fails. Naming a rung here mounts its
+# harness. chat.skills are the skills a message may start with; /harness pins
+# one rung and the chat stops climbing. Off, a conversation is not charged.
+chat:
+  budget: false
+  # ladder: [claude:haiku, claude:opus]
+  # skills: [/amy-groom]
 
 # Finished queue items are only useful for reading the log afterwards.
 retentionDays: 7

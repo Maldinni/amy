@@ -1518,3 +1518,187 @@ describe("an action's journal is written once and read safely (A4, A5)", () => {
     expect(last(chat.said)).not.toMatch(/nothing ran/);
   });
 });
+
+/** A harness whose runs end as told, one outcome per ask, and the last one again after that. */
+function rung(name: string, outcomes: ("completed" | "failed" | "rate-limited" | "abandoned")[], lends = true) {
+  const asked: string[] = [];
+  const cli: Harness = {
+    name,
+    ...(lends ? { lendsSkill: true } : {}),
+    ask: async (prompt) => {
+      asked.push(prompt);
+      const outcome = outcomes[Math.min(asked.length - 1, outcomes.length - 1)]!;
+      return { text: outcome === "completed" ? `${name} says hi` : "", run: { outcome, tokens: NO_TOKENS, durationMs: 1 } as never };
+    },
+  };
+  return { cli, asked };
+}
+
+describe("the chat climbs its own ladder (A1, A2, A3, A6)", () => {
+  it("answers with the first rung of the ladder, not the first mounted one (A1)", async () => {
+    const chat = chatOf();
+    const sonnet = rung("claude:sonnet", ["completed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:sonnet": sonnet.cli, "claude:opus": opus.cli }, { ladder: ["claude:opus", "claude:sonnet"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toBe("claude:opus says hi");
+    expect(sonnet.asked).toEqual([]);
+  });
+
+  it("asks the next rung after a run that did not complete, and says which rung answered (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:haiku": haiku.cli, "claude:opus": opus.cli }, { ladder: ["claude:haiku", "claude:opus"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toBe("claude:opus answered; claude:haiku did not finish this turn.\n\nclaude:opus says hi");
+    expect(haiku.asked).toHaveLength(1);
+    expect(opus.asked).toHaveLength(1);
+  });
+
+  it("stops at an abandoned run, as a workflow step does (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["abandoned"]);
+    const opus = rung("claude:opus", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:haiku": haiku.cli, "claude:opus": opus.cli }, { ladder: ["claude:haiku", "claude:opus"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(opus.asked).toEqual([]);
+    expect(last(chat.said)).toMatch(/claude:haiku did not finish this turn \(abandoned\)/);
+  });
+
+  it("says the last refusal, the rungs tried and /harness when every rung fails (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["rate-limited"]);
+    const { desk } = deskOf(chat.conversation, { "claude:haiku": haiku.cli, "claude:opus": opus.cli }, { ladder: ["claude:haiku", "claude:opus"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toMatch(/^claude:opus did not finish this turn \(rate-limited\)/);
+    expect(last(chat.said)).toMatch(/Tried claude:haiku, claude:opus in the ladder's order; `\/harness <name>` pins one\.$/);
+  });
+
+  it("stops climbing once the ceiling the first run reached refuses another turn (A2)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    let spent = false;
+    const budget = { mayStart: () => (spent ? { ok: false as const, window: "perDay", measure: "costUsd" as const, used: 9, limit: 10, stopAt: 0.9, retryAfterMs: 1, reason: "spent" } : { ok: true as const }) };
+    haiku.cli.ask = async () => {
+      spent = true;
+      return { text: "", run: { outcome: "failed", tokens: NO_TOKENS, durationMs: 1 } as never };
+    };
+    const { desk } = deskOf(chat.conversation, { "claude:opus": opus.cli, "claude:haiku": haiku.cli }, {
+      ladder: ["claude:haiku", "claude:opus"],
+      spend: { budget, log: { append: () => undefined, read: () => [] } },
+    });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(opus.asked).toEqual([]);
+  });
+
+  it("pins one rung with /harness and climbs nowhere from it, until /new returns to the ladder (A3)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["completed"]);
+    const opus = rung("claude:opus", ["failed"]);
+    // Opus is mounted first, so only the ladder puts Haiku ahead of it once /new lets go of the pin.
+    const { desk } = deskOf(chat.conversation, { "claude:opus": opus.cli, "claude:haiku": haiku.cli }, { ladder: ["claude:haiku", "claude:opus"] });
+
+    chat.write("/harness claude:opus");
+    chat.write("pinned question");
+    await answerTheChat(desk);
+    expect(opus.asked).toHaveLength(1);
+    expect(haiku.asked).toEqual([]);
+    expect(last(chat.said)).toMatch(/^claude:opus did not finish this turn/);
+    expect(last(chat.said)).not.toMatch(/Tried/);
+
+    chat.write("/new");
+    chat.write("ladder question");
+    await answerTheChat(desk);
+    expect(last(chat.said)).toBe("claude:haiku says hi");
+  });
+
+  it("tells the conversation when the rung it pinned is no longer mounted (A3)", async () => {
+    const chat = chatOf();
+    const haiku = rung("claude:haiku", ["completed"]);
+    const gone = rung("claude:opus", ["completed"]);
+    const first = deskOf(chat.conversation, { "claude:haiku": haiku.cli, "claude:opus": gone.cli }, { ladder: ["claude:haiku"] });
+    chat.write("/harness claude:opus");
+    await answerTheChat(first.desk);
+    const { desk } = deskOf(chat.conversation, { "claude:haiku": haiku.cli }, { ladder: ["claude:haiku"], directory: first.desk.directory });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toBe("`claude:opus` was chosen for this conversation and is not mounted now, so it is answered as if none were.\n\nclaude:haiku says hi");
+  });
+
+  it("climbs only the rungs that can be handed a skill on a skill turn (A6)", async () => {
+    const chat = chatOf();
+    const codex = rung("codex:gpt", ["completed"], false);
+    const haiku = rung("claude:haiku", ["failed"]);
+    const opus = rung("claude:opus", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "codex:gpt": codex.cli, "claude:haiku": haiku.cli, "claude:opus": opus.cli }, {
+      ladder: ["codex:gpt", "claude:haiku", "claude:opus"],
+      skills: new Map<string, string | undefined>([["amy-groom", GROOM]]),
+    });
+    chat.write("/amy-groom PROJ-1");
+
+    await answerTheChat(desk);
+
+    expect(codex.asked).toEqual([]);
+    expect(last(chat.said)).toMatch(/^claude:opus answered; claude:haiku did not finish this turn\./);
+  });
+
+  it("refuses a skill turn whose ladder has no rung that can be handed the skill (A6)", async () => {
+    const chat = chatOf();
+    const codex = rung("codex:gpt", ["completed"], false);
+    const { desk } = deskOf(chat.conversation, { "codex:gpt": codex.cli }, {
+      ladder: ["codex:gpt"],
+      skills: new Map<string, string | undefined>([["amy-groom", GROOM]]),
+    });
+    chat.write("/amy-groom PROJ-1");
+
+    await answerTheChat(desk);
+
+    expect(codex.asked).toEqual([]);
+    expect(last(chat.said)).toMatch(/^codex:gpt cannot be handed a skill, so nothing ran/);
+  });
+});
+
+describe("a ladder rung the chat does not offer (A5)", () => {
+  it("skips it and says so in the reply, naming it", async () => {
+    const chat = chatOf();
+    const sonnet = rung("claude:sonnet", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:sonnet": sonnet.cli }, { ladder: ["claude:opus", "claude:sonnet"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(last(chat.said)).toBe("`claude:opus` is not offered by this chat, so it was skipped.\n\nclaude:sonnet says hi");
+  });
+
+  it("refuses the turn when none of the ladder is offered, asking nothing", async () => {
+    const chat = chatOf();
+    const sonnet = rung("claude:sonnet", ["completed"]);
+    const { desk } = deskOf(chat.conversation, { "claude:sonnet": sonnet.cli }, { ladder: ["claude:opus"] });
+    chat.write("hello");
+
+    await answerTheChat(desk);
+
+    expect(sonnet.asked).toEqual([]);
+    expect(last(chat.said)).toBe("None of the chat ladder (claude:opus) is offered here, so nothing ran. Mounted: claude:sonnet; `/harness <name>` pins one.");
+  });
+});

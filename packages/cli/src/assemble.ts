@@ -132,6 +132,17 @@ export function chatPartsOf(mounted: Mounted): ChatParts {
 }
 
 /**
+ * The `chat.ladder` names no harness contributed, refused as the relay refuses
+ * an `agent.ladder` one: a ladder that quietly meant less than it says would
+ * show up as the chat answering with a model nobody chose.
+ */
+export function chatLadderProblems(wanted: readonly string[], parts: ChatParts): string[] {
+  const missing = wanted.filter((name) => !parts.harnesses.has(name));
+  if (missing.length === 0) return [];
+  return [`\`chat.ladder\` names ${missing.map((name) => `\`${name}\``).join(", ")}, which no harness contributed. Contributed: ${[...parts.harnesses.keys()].join(", ") || "nothing"}`];
+}
+
+/**
  * The chat's parts when the workflow does not mount (S29): every configured
  * plugin but the workflow, loaded one by one so one that will not import
  * costs only itself, mounted together, and failing that grown into the

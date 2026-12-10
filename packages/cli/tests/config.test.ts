@@ -255,29 +255,49 @@ describe("the chat block", () => {
   });
 });
 
-describe("the chat's skills are the effective ladder", () => {
-  it("reads the step from the machine's ladder", async () => {
+describe("the chat's ladder and skills are typed keys of the chat section (A7)", () => {
+  it("reads chat.skills as the skills a message may start with, and chat.ladder as the model rungs", async () => {
     const { chatSkills, loadConfigFrom } = await import("../src/config.js");
+    const config = loadConfigFrom("/state", "chat:\n  budget: true\n  skills: [/amy-groom, amy-workflow]\n  ladder: [claude:haiku, claude:opus]\n");
 
-    expect(chatSkills(loadConfigFrom("/state", "skills:\n  chat: [/amy-groom, amy-workflow]\n"))).toEqual(["amy-groom", "amy-workflow"]);
-    expect(chatSkills(loadConfigFrom("/state", "skills:\n  triage: [/logion]\n"))).toEqual([]);
+    expect(chatSkills(config)).toEqual(["amy-groom", "amy-workflow"]);
+    expect(config.chat).toEqual({ budget: true, ladder: ["claude:haiku", "claude:opus"], skills: ["/amy-groom", "amy-workflow"] });
     expect(chatSkills(loadConfigFrom("/state", "retentionDays: 7\n"))).toEqual([]);
   });
 
-  it("lets the relay's own slice win, as mounting does", async () => {
-    const { chatSkills, loadConfigFrom } = await import("../src/config.js");
-    const config = loadConfigFrom("/state", [
-      "skills:",
-      "  chat: [/amy-groom]",
-      "plugins:",
-      "  \"@amykit/plugin-agent-relay\":",
-      "    skills:",
-      "      chat: [/amy-workflow]",
-    ].join("\n"));
+  it("refuses a chat list that is not names, naming its key", async () => {
+    const { configuredChatProblems, loadConfigFrom } = await import("../src/config.js");
 
-    expect(chatSkills(config)).toEqual(["amy-workflow"]);
+    expect(configuredChatProblems(loadConfigFrom("/state", "chat:\n  ladder: claude:opus\n  skills: [1]\n"))).toEqual([
+      "`chat.ladder` must be a list of names",
+      "`chat.skills` must be a list of names",
+    ]);
   });
 
+  it("refuses ladderByStep.chat and skills.chat at load, naming the key that replaces each", async () => {
+    const { loadConfigFrom } = await import("../src/config.js");
+    const relay = (slice: string) => `plugins:\n  "@amykit/plugin-agent-relay":\n    ${slice}\n`;
+
+    expect(() => loadConfigFrom("/state", "agent:\n  ladderByStep:\n    chat: [claude:opus]\n")).toThrow("it is `chat.ladder` now");
+    expect(() => loadConfigFrom("/state", relay("ladderByStep: { chat: [claude:opus] }"))).toThrow("it is `chat.ladder` now");
+    expect(() => loadConfigFrom("/state", "skills:\n  chat: [/amy-groom]\n")).toThrow("they are `chat.skills` now");
+    expect(() => loadConfigFrom("/state", relay("skills: { chat: [/amy-groom] }"))).toThrow("they are `chat.skills` now");
+    expect(() => loadConfigFrom("/state", "agent:\n  ladderByStep:\n    triage: [claude:haiku]\nskills:\n  triage: [/logion]\n")).not.toThrow();
+  });
+
+  it("writes chat.ladder and chat.skills in the template beside chat.budget, and describes them", async () => {
+    const { EXAMPLE_CONFIG, loadConfigFrom, machineSchema } = await import("../src/config.js");
+
+    expect(loadConfigFrom("/state", EXAMPLE_CONFIG).chat.budget).toBe(false);
+    expect(EXAMPLE_CONFIG).toMatch(/chat:\n {2}budget: false\n {2}# ladder: \[/);
+    expect(EXAMPLE_CONFIG).toMatch(/# skills: \[/);
+    expect(machineSchema["chat.ladder"]?.type).toBe("string[]");
+    expect(machineSchema["chat.skills"]?.type).toBe("string[]");
+  });
+
+});
+
+describe("the harnesses' own skills", () => {
   it("reads which harnesses' skills are linked, the relay's own slice winning (A10)", async () => {
     const { harnessSkills, loadConfigFrom } = await import("../src/config.js");
 

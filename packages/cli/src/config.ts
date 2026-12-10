@@ -84,36 +84,26 @@ function autoUpdateProblems(value: unknown): string[] {
 }
 
 /** Validates the words the operator wrote, before the safe runtime defaults. */
-/** What is wrong with the `chat` block, read as written: a budget flag that is not a boolean is refused, never guessed. */
+/** What is wrong with the `chat` block, read as written: a flag that is not a boolean or a list that is not names is refused, never guessed. */
 export function configuredChatProblems(config: AmyConfig): string[] {
   const chat = config.chatSource;
   if (chat === undefined) return [];
-  if (typeof chat !== "object" || chat === null || Array.isArray(chat)) return ["`chat` must be a mapping"];
-  const budget = (chat as Record<string, unknown>).budget;
-  return budget === undefined || typeof budget === "boolean" ? [] : ["`chat.budget` must be true or false"];
+  if (!isRecord(chat)) return ["`chat` must be a mapping"];
+  const problems = chat.budget === undefined || typeof chat.budget === "boolean" ? [] : ["`chat.budget` must be true or false"];
+  for (const key of ["ladder", "skills"] as const) {
+    const list = chat[key];
+    if (list !== undefined && !(Array.isArray(list) && list.every((name) => typeof name === "string"))) problems.push(`\`chat.${key}\` must be a list of names`);
+  }
+  return problems;
 }
 
 export function configuredAutoUpdateProblems(config: AmyConfig): string[] {
   return autoUpdateProblems(config.autoUpdateSource === undefined ? config.autoUpdate : config.autoUpdateSource);
 }
 
-/**
- * The skills the chat may start with: the `skills` ladder's `chat` step, and
- * nothing else.
- *
- * The relay checks the same ladder at boot, so a name here is a name that
- * mounted; this read is for the chat, which asks for a skill by name and needs
- * to know which ones a message may be answered with.
- */
+/** The skills the chat may start with: `chat.skills`, which chooses the method while `chat.ladder` chooses the model. */
 export function chatSkills(config: AmyConfig): string[] {
-  // The operator's own slice wins every field it wrote, exactly as mounting
-  // reads it: a ladder written under the relay's settings is the effective
-  // one, and the top-level `skills` is only the default it replaces.
-  const given = config.plugins["@amykit/plugin-agent-relay"] as { skills?: unknown } | undefined;
-  const ladder = isRecord(given?.skills) ? given.skills : config.skills;
-  const chat = ladder.chat;
-  if (!Array.isArray(chat)) return [];
-  return chat.filter((name) => typeof name === "string").map((name) => name.replace(/^\//, ""));
+  return (config.chat.skills ?? []).map((name) => name.replace(/^\//, ""));
 }
 
 /**
@@ -174,7 +164,13 @@ export interface AmyConfig {
    * on, its agent runs are held to no ceiling and kept out of the ledger the
    * work is admitted against.
    */
-  chat: { budget: boolean };
+  chat: {
+    budget: boolean;
+    /** Which contributed agents the chat climbs, as `agent.ladder` names them; unset, the agents' ladder. */
+    ladder?: string[];
+    /** The skills a message may start with, by name. */
+    skills?: string[];
+  };
   /** The `chat` block as written, kept so a malformed one is refused rather than defaulted. */
   chatSource?: unknown;
 
@@ -309,6 +305,14 @@ export const machineSchema: ConfigSchema = {
     type: "number",
     description: "how many workflow runs sit between two refreshes; the count is kept per profile",
     default: 20,
+  },
+  "chat.ladder": {
+    type: "string[]",
+    description: "which contributed agents the chat climbs when an answer fails, in order, such as [claude:haiku, claude:opus]. Unset, the chat climbs agent.ladder; /harness pins one rung",
+  },
+  "chat.skills": {
+    type: "string[]",
+    description: "the skills a chat message may start with, by name, such as [/amy-groom]; chat.ladder chooses the model that answers them",
   },
   "chat.budget": {
     type: "boolean",
@@ -614,8 +618,27 @@ function refusedMovedKeys(parsed: Partial<AmyConfig>): void {
   }
 }
 
+/** The names a `chat` list holds; a list that is not names is refused by configuredChatProblems, not read. */
+function namesIn(chat: unknown, key: "ladder" | "skills"): string[] {
+  const list = isRecord(chat) ? chat[key] : undefined;
+  return Array.isArray(list) ? list.filter((name): name is string => typeof name === "string") : [];
+}
+
+/**
+ * The chat is the core's, not a workflow's step, so its ladder and skills
+ * are not keys of the per-step maps: a config still writing them there is
+ * refused naming where they live now, rather than read as a step that never runs.
+ */
+function refusedChatSteps(parsed: Partial<AmyConfig>): void {
+  const relay = parsed.plugins?.["@amykit/plugin-agent-relay"] as { ladderByStep?: unknown; skills?: unknown } | undefined;
+  const wrote = (map: unknown) => isRecord(map) && Object.hasOwn(map, "chat");
+  if (wrote(parsed.agent?.ladderByStep) || wrote(relay?.ladderByStep)) throw new Error("`ladderByStep.chat` is where the chat's ladder used to live — it is `chat.ladder` now, beside `chat.budget`");
+  if (wrote(parsed.skills) || wrote(relay?.skills)) throw new Error("`skills.chat` is where the chat's skills used to live — they are `chat.skills` now, beside `chat.budget`");
+}
+
 function fromParsed(parsed: Partial<AmyConfig>): AmyConfig {
   refusedMovedKeys(parsed);
+  refusedChatSteps(parsed);
   return {
     ...DEFAULT_CONFIG,
     ...parsed,
@@ -629,7 +652,7 @@ function fromParsed(parsed: Partial<AmyConfig>): AmyConfig {
     plugins: parsed.plugins ?? {},
     agent: { ...DEFAULT_CONFIG.agent, ...(parsed.agent ?? {}) },
     // Only a boolean true charges the chat; anything else is refused by configuredChatProblems.
-    chat: { budget: (parsed.chat as { budget?: unknown } | undefined)?.budget === true },
+    chat: { budget: isRecord(parsed.chat) && parsed.chat.budget === true, ladder: namesIn(parsed.chat, "ladder"), skills: namesIn(parsed.chat, "skills") },
     ...(Object.hasOwn(parsed, "chat") ? { chatSource: parsed.chat } : {}),
   };
 }
@@ -728,6 +751,15 @@ autoUpdate:
   enabled: true
   timing: before
   everyRuns: 20
+
+# The chat answers with the first rung of its own ladder, else of agent.ladder,
+# and climbs to the next when an answer fails. Naming a rung here mounts its
+# harness. chat.skills are the skills a message may start with; /harness pins
+# one rung and the chat stops climbing. Off, a conversation is not charged.
+chat:
+  budget: false
+  # ladder: [claude:haiku, claude:opus]
+  # skills: [/amy-groom]
 
 # Finished queue items are only useful for reading the log afterwards.
 retentionDays: 7

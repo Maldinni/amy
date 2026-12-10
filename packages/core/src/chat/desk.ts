@@ -38,8 +38,15 @@ export interface ChatActOutcome {
 /** Everything one pass over the chat needs from the host. */
 export interface ChatDesk {
   readonly conversation: Conversation;
-  /** The harnesses `/harness` chooses among, by name; the first answers by default. */
+  /** The harnesses `/harness` chooses among, by name; the first answers when no ladder is set. */
   readonly harnesses: ReadonlyMap<string, Harness>;
+  /**
+   * The rungs a conversation not pinned by `/harness` climbs, by the names
+   * `harnesses` holds them under: the chat ladder, else the agents'. A name
+   * `harnesses` does not hold was left out of this chat, and is said, not
+   * asked. Unset or empty, the first mounted answers alone.
+   */
+  readonly ladder?: readonly string[];
   /** Where a turn's harness reads from. Nothing there is changed. */
   readonly cwd: string;
   /**
@@ -475,11 +482,15 @@ interface TurnAnswer {
   readonly outcome: "completed" | "failed" | "refused";
   readonly text?: string;
   readonly refused?: string;
+  /** The run ended without an answer and was not abandoned, so the ladder's next rung may be asked. */
+  readonly climbs?: boolean;
 }
 
 /**
- * The harness's answer to one turn, asked to write only when the message said
- * `/action` (S1, S8), or why there is none.
+ * The chat ladder's answer to one turn, asked to write only when the message
+ * said `/action` (S1, S8), or why there is none. A run that did not complete
+ * is asked of the next rung, as a workflow step climbs; one that was abandoned,
+ * or a conversation pinned by `/harness`, stops at the rung it has.
  */
 async function answerTurn(
   desk: ChatDesk,
@@ -490,33 +501,56 @@ async function answerTurn(
   skill?: { name: string; path: string },
   beforeAsk?: (harness: string) => void,
 ): Promise<TurnAnswer> {
-  const chosen = harnessFor(desk, kept);
+  const chosen = rungsFor(desk, kept);
   if ("refused" in chosen) return { outcome: "refused", refused: chosen.refused };
-  const { name, harness } = chosen;
-  const refused = skillRefusal(desk, name, harness, skill);
-  if (refused !== undefined) return { harness: name, outcome: "refused", refused };
-  await progress.line(`${turn.writes ? "Acting" : "Thinking"} with ${name}…`);
-  try {
-    // What the place held, and that this turn began, are on disk before the harness can touch either.
-    beforeAsk?.(name);
-    const reply = await harness.ask(promptFor(desk, kept, text, turn, skill), desk.cwd, {
-      readOnly: !turn.writes,
-      step: "chat",
-      ...(skill ? { skill: { name: skill.name, path: skill.path } } : {}),
-    });
-    if (desk.spend && reply.run) charge(desk.spend.log, reply.run, desk.now?.() ?? new Date());
-    return answerIn(reply, name, [...desk.harnesses.keys()], turn.writes);
-  } catch (error) {
-    return unanswered(desk, name, turn, error);
+  // A skill turn climbs only rungs that can be handed the skill: run bare, it would act without the method.
+  const [first, ...rest] = skill ? chosen.rungs.filter((rung) => rung.harness.lendsSkill === true) : chosen.rungs;
+  if (!first) {
+    const asked = chosen.rungs[0]!;
+    return { harness: asked.name, outcome: "refused", refused: skillRefusal(desk, asked.name) };
   }
+  const ask = async (rung: Rung): Promise<TurnAnswer> => {
+    await progress.line(`${turn.writes ? "Acting" : "Thinking"} with ${rung.name}…`);
+    try {
+      // What the place held, and that this turn began, are on disk before the harness can touch either.
+      beforeAsk?.(rung.name);
+      const reply = await rung.harness.ask(promptFor(desk, kept, text, turn, skill), desk.cwd, {
+        readOnly: !turn.writes,
+        step: "chat",
+        ...(skill ? { skill: { name: skill.name, path: skill.path } } : {}),
+      });
+      if (desk.spend && reply.run) charge(desk.spend.log, reply.run, desk.now?.() ?? new Date());
+      return answerIn(reply, rung.name, [...desk.harnesses.keys()], turn.writes);
+    } catch (error) {
+      return unanswered(desk, rung.name, turn, error);
+    }
+  };
+  const tried = [first.name];
+  let answer = await ask(first);
+  for (const rung of rest) {
+    // Each run is charged as it ends, so a ceiling the last one reached stops the climb.
+    if (!answer.climbs || budgetStops(desk)) break;
+    tried.push(rung.name);
+    answer = await ask(rung);
+  }
+  return noted(answer, chosen.notes, tried);
 }
 
-/**
- * Why a harness cannot be handed the skill this turn is addressed to, when it
- * cannot: a skill turn run bare would act without the method it was addressed to.
- */
-function skillRefusal(desk: ChatDesk, name: string, harness: Harness, skill: { name: string } | undefined): string | undefined {
-  if (!skill || harness.lendsSkill === true) return undefined;
+/** What the person reads beside an answer: the rungs left out, and which rung answered or that none did. */
+function noted(answer: TurnAnswer, notes: readonly string[], tried: readonly string[]): TurnAnswer {
+  const lines = [...notes];
+  if (tried.length > 1) {
+    lines.push(answer.outcome === "completed"
+      ? `${answer.harness} answered; ${tried.slice(0, -1).join(", ")} did not finish this turn.`
+      : `Tried ${tried.join(", ")} in the ladder's order; \`/harness <name>\` pins one.`);
+  }
+  if (lines.length === 0) return answer;
+  const note = lines.join("\n");
+  return answer.text === undefined ? { ...answer, refused: `${answer.refused}\n\n${note}` } : { ...answer, text: `${note}\n\n${answer.text}` };
+}
+
+/** Why a skill turn cannot be asked of this harness, and one that could. */
+function skillRefusal(desk: ChatDesk, name: string): string {
   const other = [...desk.harnesses].find(([other, one]) => other !== name && one.lendsSkill === true)?.[0];
   return `${name} cannot be handed a skill, so nothing ran: a skill turn on it would act without the method.${other ? `\nAnother can: /harness ${other}` : ""}`;
 }
@@ -732,14 +766,37 @@ function stoppedSaid(changed: Changed): string {
   return `\n\nBefore it stopped, it changed ${files.join(", ")}.`;
 }
 
-/** The harness this conversation runs on, if one is mounted and the budget, when counted, lets it start. */
-function harnessFor(desk: ChatDesk, kept: Kept): { name: string; harness: Harness } | { refused: string } {
-  const name = kept.harness && desk.harnesses.has(kept.harness) ? kept.harness : [...desk.harnesses.keys()][0];
-  const harness = name === undefined ? undefined : desk.harnesses.get(name);
-  if (!harness || name === undefined) return { refused: "No harness is mounted, so nothing can answer here." };
+/** Why the budget, when counted, does not let a turn start now. */
+function budgetStops(desk: ChatDesk): string | undefined {
   const allowed = desk.spend?.budget.mayStart(desk.now?.() ?? new Date());
-  if (allowed && !allowed.ok) return { refused: `Not answered: ${allowed.reason}.` };
-  return { name, harness };
+  return allowed && !allowed.ok ? allowed.reason : undefined;
+}
+
+/**
+ * The rungs this conversation is asked of, in order: the one `/harness`
+ * pinned alone, else the ladder's offered rungs, else the first mounted. What
+ * was left out on the way is said beside the answer.
+ */
+function rungsFor(desk: ChatDesk, kept: Kept): { rungs: Rung[]; notes: string[] } | { refused: string } {
+  const [mounted] = desk.harnesses.keys();
+  if (mounted === undefined) return { refused: "No harness is mounted, so nothing can answer here." };
+  const stops = budgetStops(desk);
+  if (stops) return { refused: `Not answered: ${stops}.` };
+  const rung = (name: string): Rung => ({ name, harness: desk.harnesses.get(name)! });
+  if (kept.harness && desk.harnesses.has(kept.harness)) return { rungs: [rung(kept.harness)], notes: [] };
+  const notes = kept.harness ? [`\`${kept.harness}\` was chosen for this conversation and is not mounted now, so it is answered as if none were.`] : [];
+  const configured = [...new Set(desk.ladder ?? [])];
+  if (configured.length === 0) return { rungs: [rung(mounted)], notes };
+  const offered = configured.filter((name) => desk.harnesses.has(name));
+  if (offered.length === 0) return { refused: `None of the chat ladder (${configured.join(", ")}) is offered here, so nothing ran. Mounted: ${namesOf(desk.harnesses)}; \`/harness <name>\` pins one.` };
+  const left = configured.filter((name) => !desk.harnesses.has(name)).map((name) => `\`${name}\` is not offered by this chat, so it was skipped.`);
+  return { rungs: offered.map(rung), notes: [...notes, ...left] };
+}
+
+/** One harness of the ladder, by the name it is mounted under. */
+interface Rung {
+  readonly name: string;
+  readonly harness: Harness;
 }
 
 /** A run that did not complete, or said nothing, is no answer: its text is not acted on. */
@@ -748,7 +805,7 @@ function answerIn(reply: HarnessReply, name: string, names: readonly string[], w
     const detail = (typeof reply.run.output === "string" ? reply.run.output.trim() : "") || reply.text.trim();
     const other = names.find((one) => one !== name);
     const ran = writes ? "" : " so nothing ran.";
-    return { harness: name, outcome: "failed", refused: `${name} did not finish this turn (${reply.run.outcome})${ran}${detail ? ` ${detail}${writes ? "" : "."}` : ""}${other ? `\nAnother can: /harness ${other}` : ""}` };
+    return { harness: name, outcome: "failed", climbs: reply.run.outcome !== "abandoned", refused: `${name} did not finish this turn (${reply.run.outcome})${ran}${detail ? ` ${detail}${writes ? "" : "."}` : ""}${other ? `\nAnother can: /harness ${other}` : ""}` };
   }
   // A turn that was meant to write may have written before it said nothing: only a read-only one ran nothing.
   if (!reply.text.trim()) return { harness: name, outcome: "failed", refused: writes ? `${name} answered nothing, and it may have changed this place before it stopped.` : `${name} answered nothing, so nothing ran.` };

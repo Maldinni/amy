@@ -74,13 +74,13 @@ import { onePass } from "./pass.js";
 import type { Pass } from "./pass.js";
 import { describePoke, poke } from "./poke.js";
 import { Profile, profiles, resolveProfile } from "./profiles.js";
-import { Assembled, ChatParts, assembleChat, assembleProfile, chatPartsOf, linkableHarnesses } from "./assemble.js";
+import { Assembled, ChatParts, assembleChat, assembleProfile, chatLadderProblems, chatPartsOf, linkableHarnesses } from "./assemble.js";
 import { pricedForTheCeiling } from "./chat-pricing.js";
 import { parseSetupFlags, resolveSetupPlugin, runSetupWalk } from "./setup.js";
 import { PhaseBrief, asksForABrief, briefMoved, briefsOf, checkBrief, operationsOffered, phasesOf, sectionsOf, withSection } from "./project.js";
 import { installedStamp } from "./stamp.js";
 import { explainReport } from "./config-explain.js";
-import { hostPaths, pluginList, pluginSlices } from "./slices.js";
+import { chatLadder, hostPaths, pluginList, pluginSlices } from "./slices.js";
 import { installIntoPluginsRoot } from "./install.js";
 import {
   BootCheck,
@@ -247,14 +247,17 @@ async function assembleForInspection(profile: Profile): Promise<Assembled> {
   return assembleLoaded(profile, configFor(profile), true);
 }
 
-function assembleLoaded(profile: Profile, config: AmyConfig, readOnly = false): Promise<Assembled> {
-  return assembleProfile(home, config, profile, {
+async function assembleLoaded(profile: Profile, config: AmyConfig, readOnly = false): Promise<Assembled> {
+  const assembled = await assembleProfile(home, config, profile, {
     runner,
     load: (specs) => loadMountable(specs, profile.name),
     log: (file) => new FileEventLog(file, undefined, build, !readOnly),
     host: [],
     readOnly,
   });
+  if (!assembled.ok) return assembled;
+  const problems = chatLadderProblems(config.chat.ladder ?? [], chatPartsOf(assembled.mounted));
+  return problems.length > 0 ? { ok: false, problems } : assembled;
 }
 
 /** Runs this executable's update command and returns its exact exit status. */
@@ -985,6 +988,7 @@ function chatReader(profile: Profile, config: AmyConfig, mounted: { mountProblem
       const pass = await answerTheChat({
         conversation,
         harnesses: mounted.parts.harnesses,
+        ladder: chatLadder(config, profile),
         cwd: profile.project?.root ?? home,
         // Every action turn is one event, whether or not the chat is charged.
         log: new FileEventLog(profilePaths(home, profile).log, undefined, build),
