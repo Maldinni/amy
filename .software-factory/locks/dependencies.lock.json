@@ -50,6 +50,7 @@
     "plugins/notify-inbox/package.json": "71fd1d7f6bea2798b8c9f98ff1c50ad2b5ee03ff920967ea5e65b32a55e159a1",
     "plugins/plan-check/package.json": "78785c42ed14026936b29359fd6d698250ee878b74fb1536b3ea342bb55dca10",
     "plugins/prove/package.json": "0fff5dac51fcfc769df7fb5f858b4e759e3ca1cc0c72b683598c5478abaceee0",
+    "plugins/schedule/package.json": "5f0a007e61e9ad33ae79f44c020bceaf802bea706e3405f970bbb06de746f5be",
     "plugins/serial-engine/package.json": "f0d29d01b84737643b6f4ba8e3489ad27d99a5481d554501e7614b6a791419d4",
     "plugins/slack/package.json": "18fc1ab12c6ab4869573361ace90ca7449b02477d7bfb298df9f7bd9e8d04075",
     "plugins/telegram/package.json": "de85192d4d0567d2c0764fc4aef562c2f44af4f5a6d8e6e7c3bbfefafa983f0b",

@@ -856,7 +856,7 @@ program
           // Discovery every pass, because work appears in the world rather than
           // being handed over: a ticket moved into the working status while
           // nothing was due is exactly what this loop exists to notice.
-          const pass = await onePass(engine);
+          const pass = await scheduledPass(engine, mounted.mounted);
           reportMissed(pass);
           const result = pass.moved as TickResult;
           report(result);
@@ -3385,6 +3385,21 @@ queueCommand
     );
     console.log(`returned ${recovered.length} abandoned item(s)`);
   });
+
+/**
+ * The loop's pass: the mounted schedules first, then discovery and a tick.
+ *
+ * Asked before discovery so a job that came due has already put its work on
+ * the queue when the same pass looks, and a profile mounting none is exactly
+ * the pass it always was. The collection name is the schedule plugin's own;
+ * naming it here keeps the host from importing a plugin it may not mount.
+ */
+export async function scheduledPass(engine: Engine, mounted: Pick<Mounted, "contributions"> | undefined): Promise<Pass<unknown>> {
+  for (const schedules of mounted?.contributions.get("schedule")?.values() ?? []) {
+    await (schedules as { ask(): Promise<void> }).ask();
+  }
+  return await onePass(engine);
+}
 
 /**
  * Says what a pass could not look at, when discovery ran out of time.

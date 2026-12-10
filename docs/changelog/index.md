@@ -22,7 +22,15 @@ npm run docs:changelog     # refresh the cache from GitHub
 
 <!-- amy:generated changelog-unreleased -->
 
-Nothing is pending. `.changeset/` is empty, which between releases is not a mistake.
+### **A schedule puts work on the queue: `@amykit/plugin-schedule` names jobs, each a cron and an operation that writes only the queue, and while the loop runs every due time calls its operation exactly once.**
+
+`minor` · `@amykit/cli`, `@amykit/core`, `@amykit/plugin-schedule`
+
+Nothing started work at a time. amy found work by polling and, with the events plans, by being told, so a Monday report waited on somebody saying it. A job now says `{ cron, operation, input }` under the plugin's block in `~/.amy/config.yaml`, and each turn of a profile's loop asks its mounted schedules before discovery, so what a firing queued is found by the same pass. A job calls the operation the way its command would, and a mount refuses one that is not mounted, that streams, or that writes anything besides the queue, naming the job and the operation; an unreadable cron, an unknown time zone or a `missed` other than `once` or `skip` is refused the same way, naming the job and the setting.
+
+Each job's last dealt-with instant is kept under the profile's state and written before anything fires, so a restart never fires a time twice and a crash loses a firing rather than repeating one. A time the loop was not running for (further past than `graceMs`, five minutes unless said) is not fired on wake as if it were on time: `missed: once`, the default as launchd does it, runs one catch-up for every time missed in a gap, and `missed: skip` runs none and writes `schedule.skipped` for each. Crons run in the machine's time zone unless the plugin or the job names one, and a fixed time in a zone with daylight saving fires once on the repeated hour and once after the skipped one.
+
+The event log takes two new kinds, `schedule.fired`, naming the job, the operation, the time it was due and the refusal its operation answered when it refused, and `schedule.skipped`. A firing does nothing a person could not do with the operation's own command, and it does not run while the loop is down: a laptop that is off waits for the next time.
 
 <!-- amy:end changelog-unreleased -->
 

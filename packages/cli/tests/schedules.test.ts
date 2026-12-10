@@ -1,0 +1,99 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { Engine, HostServices, NodeCommandRunner, Plugin, defineOperation, mount } from "@amykit/core";
+import { FileQueue, plugin as fileQueue } from "@amykit/plugin-file-queue";
+import { plugin as schedule } from "@amykit/plugin-schedule";
+
+/** An engine that writes down what the loop asked of it, in order. */
+function engineSaying(said: string[], seen: () => string = () => ""): Engine {
+  return {
+    discover: async () => {
+      said.push(`discover${seen()}`);
+      return [];
+    },
+    tick: async () => {
+      said.push("tick");
+      return { kind: "idle" };
+    },
+  };
+}
+
+describe("a loop turn", () => {
+  // The host module is large and reads the machine's home on import, so it is read once, against an empty home, and given the time.
+  let scheduledPass: typeof import("../src/index.js").scheduledPass;
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "amy-home-"));
+  const before = process.env.AMY_HOME;
+  beforeAll(async () => {
+    process.env.AMY_HOME = home;
+    ({ scheduledPass } = await import("../src/index.js"));
+  }, 120_000);
+  afterAll(() => {
+    if (before === undefined) delete process.env.AMY_HOME;
+    else process.env.AMY_HOME = before;
+    fs.rmSync(home, { recursive: true, force: true });
+  });
+
+  const cleanup: string[] = [];
+  afterEach(() => {
+    for (const directory of cleanup.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  it("asks its mounted schedules before discovery, every turn", async () => {
+    const said: string[] = [];
+    const schedules = { ask: async () => void said.push("schedules") };
+    const mounted = { contributions: new Map([["schedule", new Map([["schedule", schedules]])]]) };
+
+    await scheduledPass(engineSaying(said), mounted);
+    await scheduledPass(engineSaying(said), mounted);
+
+    expect(said).toEqual(["schedules", "discover", "tick", "schedules", "discover", "tick"]);
+  });
+
+  it("is the pass it always was for a profile that mounts none", async () => {
+    const said: string[] = [];
+
+    await scheduledPass(engineSaying(said), { contributions: new Map() });
+    await scheduledPass(engineSaying(said), undefined);
+
+    expect(said).toEqual(["discover", "tick", "discover", "tick"]);
+  });
+
+  it("finds on the queue, in the same pass, what a job that came due put there", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "turn-"));
+    cleanup.push(root);
+    const enqueue = defineOperation({
+      id: "test.queue-item",
+      domain: "test",
+      summary: "puts one item on the queue",
+      description: "writes the queue and nothing else",
+      input: z.object({ text: z.string() }),
+      output: z.object({}),
+      writes: ["queue"],
+      mount: true,
+      http: { method: "post", path: "/test/queue-item" },
+      examples: [{ summary: "one", input: { text: "weekly" }, output: {} }],
+      async handler({ text }, context) {
+        (context.port("queue") as FileQueue).enqueue({ workId: text, reason: "scheduled" }, new Date());
+        return {};
+      },
+    });
+    const operations: Plugin = { name: "test-operations", operations: [enqueue], register() {} };
+    let at = new Date("2026-12-07T08:59:00.000Z");
+    const host: HostServices = { runner: new NodeCommandRunner(), now: () => at, paths: { state: root } };
+    const job = { cron: "0 9 * * 1", operation: "test.queue-item", input: { text: "weekly" }, timezone: "UTC" };
+    const outcome = await mount([fileQueue, schedule, operations], { "@amykit/plugin-schedule": { jobs: { monday: job } } }, host);
+    if (!outcome.ok) throw new Error(outcome.problems.join("; "));
+    const queue = outcome.mounted.queue as FileQueue;
+    const said: string[] = [];
+    const engine = engineSaying(said, () => `:${queue.pending().length}`);
+
+    await scheduledPass(engine, outcome.mounted);
+    at = new Date("2026-12-07T09:00:20.000Z");
+    await scheduledPass(engine, outcome.mounted);
+
+    expect(said).toEqual(["discover:0", "tick", "discover:1", "tick"]);
+  });
+});
