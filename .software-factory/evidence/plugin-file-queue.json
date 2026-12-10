@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "plugin-file-queue",
-  "implementation_sha256": "c406a860d5fc51faaf4b4edff60eaf466d9e8cd32301d90dcd1051e071bd7ff0",
+  "implementation_sha256": "758b3b106e3a60917803527d36b83790103eeff6b56d643e01b252676d361ea6",
   "runs": [
     {
       "scenario": "plugin-file-queue",
       "status": "passed",
       "actor": "Claude (agent), running .software-factory/evidence/plugin-file-queue-scenario.sh against the built dist on macOS, for Nicolas Melo",
       "report": ".software-factory/evidence/plugin-file-queue-run.json",
-      "report_sha256": "3440870f16fdfe54e6521af287fc54be6261afa8a5d9a1ccf19e3b078ad768e1",
+      "report_sha256": "a4f80b591005d2a7d3243bf52449f3d99afc5048fa4cdb61813083ec94f2e471",
       "required_assertions": []
     }
   ]

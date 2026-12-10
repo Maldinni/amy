@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "errand",
-  "implementation_sha256": "f8196b0af302e25d33e7d34355a1e370de5b3b027b10ed664a9abf133e056cb4",
+  "implementation_sha256": "a7ec11074d3501e2f56c7441f43f28be02f6de24abb415c0e5d8f501e42c835d",
   "runs": [
     {
       "scenario": "errand",
       "status": "passed",
       "actor": "Claude (agent), driving the installed executable through six errands — a change, a committed change, a question, a refusal, a repository it does not work in and a change the code host refuses — against stand-in services on macOS, for Nicolas Melo",
       "report": ".software-factory/evidence/errand-run.json",
-      "report_sha256": "419e9c06d6edd0f95a1ac7661bdc73dadfd8749248b3d8e2e70219b128fc5dff",
+      "report_sha256": "ef77439b5765d46d1f52204ab21f8da351b1cdf6d0de059c46ae9b4418549996",
       "required_assertions": []
     }
   ]
