@@ -24,6 +24,7 @@ touches:
   - packages/cli/tests/chat-ladder.test.ts
   - docs/concepts/harnesses.md
   - docs/reference/configuration.md
+  - docs/start/configuration.md
   - packages/cli/src/config.ts
   - packages/cli/src/config-template.ts
   - packages/cli/tests/config.test.ts
