@@ -31,17 +31,17 @@ touches:
   - packages/cli/src/config-template.ts
   - packages/cli/tests/config.test.ts
 criteria:
-  - { id: A1, statement: "a conversation not pinned by /harness is answered by the first rung of chat.ladder, else of agent.ladder, else by the first mounted rung as today", proof: "deferred:test:packages/core/tests/chat/desk.test.ts", sources: [S1, S2, S3, S4, S11, S13] }
-  - { id: A2, statement: "a chat turn whose run did not complete is asked of the ladder's next rung, saying which rung answered; an abandoned run stops there, as a workflow step does", proof: "deferred:test:packages/core/tests/chat/desk.test.ts", sources: [S6, S11] }
-  - { id: A3, statement: "/harness pins one rung for the conversation and no climb follows it; /new returns the conversation to the chat ladder", proof: "deferred:test:packages/core/tests/chat/desk.test.ts", sources: [S9, S11] }
-  - { id: A4, statement: "a chat ladder naming claude:opus, codex:<model> and hermes:<model> starts each harness's own CLI with that model, and the agent.run logged for the chat names that harness and model", proof: "deferred:test:packages/cli/tests/chat-ladder.test.ts", sources: [S7, S8, S12] }
-  - { id: A5, statement: "a chat ladder rung the chat's mount left out is skipped and said once in the reply, naming it; one nobody contributes is refused at boot as the relay refuses it", proof: "deferred:test:packages/cli/tests/chat-ladder.test.ts", sources: [S3, S5] }
-  - { id: A6, statement: "chat.skills chooses the method and chat.ladder the model; a skill turn climbs only rungs that can be handed a skill", proof: "deferred:test:packages/core/tests/chat/desk.test.ts", sources: [S10, S11, S13, S14] }
-  - { id: A7, statement: "chat.ladder and chat.skills are typed keys of the chat section, written in the config template beside chat.budget, and a config still using ladderByStep.chat or skills.chat is refused at boot naming its new key", proof: "deferred:test:packages/cli/tests/config.test.ts", sources: [S13] }
+  - { id: A1, statement: "a conversation not pinned by /harness is answered by the first rung of chat.ladder, else of agent.ladder, else by the first mounted rung as today", proof: "test:packages/core/tests/chat/desk.test.ts", sources: [S1, S2, S3, S4, S11, S13], done: true }
+  - { id: A2, statement: "a chat turn whose run did not complete is asked of the ladder's next rung, saying which rung answered; an abandoned run stops there, as a workflow step does", proof: "test:packages/core/tests/chat/desk.test.ts", sources: [S6, S11], done: true }
+  - { id: A3, statement: "/harness pins one rung for the conversation and no climb follows it; /new returns the conversation to the chat ladder", proof: "test:packages/core/tests/chat/desk.test.ts", sources: [S9, S11], done: true }
+  - { id: A4, statement: "a chat ladder naming claude:opus, codex:<model> and hermes:<model> starts each harness's own CLI with that model, and the agent.run logged for the chat names that harness and model", proof: "test:packages/cli/tests/chat-ladder.test.ts", sources: [S7, S8, S12], done: true }
+  - { id: A5, statement: "a chat ladder rung the chat's mount left out is skipped and said once in the reply, naming it; one nobody contributes is refused at boot as the relay refuses it", proof: "test:packages/cli/tests/chat-ladder.test.ts", sources: [S3, S5], done: true }
+  - { id: A6, statement: "chat.skills chooses the method and chat.ladder the model; a skill turn climbs only rungs that can be handed a skill", proof: "test:packages/core/tests/chat/desk.test.ts", sources: [S10, S11, S13, S14], done: true }
+  - { id: A7, statement: "chat.ladder and chat.skills are typed keys of the chat section, written in the config template beside chat.budget, and a config still using ladderByStep.chat or skills.chat is refused at boot naming its new key", proof: "test:packages/cli/tests/config.test.ts", sources: [S13], done: true }
 crosses:
-  - { mechanism: config, answer: works, proof: "deferred:A1, A7; chat.ladder and chat.skills join chat.budget, and the per-step chat keys are refused with no legacy path" }
-  - { mechanism: mount-and-capabilities, answer: works, proof: "deferred:A5" }
-  - { mechanism: agent-replies, answer: works, proof: "deferred:A2, A4" }
+  - { mechanism: config, answer: works, proof: "A1, A7; chat.ladder and chat.skills join chat.budget, and the per-step chat keys are refused with no legacy path" }
+  - { mechanism: mount-and-capabilities, answer: works, proof: "A5" }
+  - { mechanism: agent-replies, answer: works, proof: "A2, A4" }
   - { mechanism: budget-and-evidence, answer: n/a, why: "the chat is still charged only under chat.budget, once per run, whichever rung answers" }
 guarantee:
   - { holds: "the chat answers with the model its ladder names first, on claude, codex or hermes-agent alike", not_against: "a harness CLI that ignores the model it is given" }

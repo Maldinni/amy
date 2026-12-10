@@ -83,7 +83,6 @@ The next foundation after An action acts is composable MAD: durable outcomes, op
 | 73 | [The work phase reads its project's brief](the-work-phase-reads-its-projects-brief.md) |
 | 74 | [The review is handed the unit's work id](the-review-is-handed-the-unit-work-id.md) |
 | 75 | [A failed update does not hold the daemon](a-failed-update-does-not-hold-the-daemon.md) |
-| 76 | [The chat climbs its own ladder](the-chat-climbs-its-own-ladder.md) |
 | 77 | [A diverged branch is merged, not refused](a-diverged-branch-is-merged-not-refused.md) |
 | 78 | [A run handed tools is held to them](a-run-handed-tools-is-held-to-them.md) |
 | 79 | [Linear is read through its MCP server](linear-is-read-through-its-mcp-server.md) |

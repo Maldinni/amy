@@ -219,7 +219,7 @@ that does not complete goes to the next rung, and the answer says which gave
 it; an abandoned one stops. `/harness` pins one rung until `/new`. A rung
 nobody contributes is refused at boot; one `chat.budget` leaves out is skipped
 and named in the reply. Why: [the chat climbs its own
-ladder](../../plans/the-chat-climbs-its-own-ladder.md).
+ladder](../../docs/design/the-chat-climbs-its-own-ladder.md).
 
 The skill ladder says **who should do the step**. The harness ladder under it
 says **where to go when the one asked could not**. Each skill is tried across
