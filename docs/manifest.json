@@ -9036,13 +9036,6 @@
             "required": false,
             "default": "tickets",
             "description": "where the records are kept, relative to the state directory. One per workflow, so two profiles under one `.amy` do not read each other's work"
-          },
-          {
-            "name": "retentionDays",
-            "type": "number",
-            "required": false,
-            "default": 7,
-            "description": "how long a record that has ended is kept before it is pruned; one that has not ended is never pruned"
           }
         ],
         "environment": []
