@@ -48,18 +48,18 @@ touches:
   - .software-factory/policy.yaml
   - .software-factory/evidence/schedule-scenario.sh
 criteria:
-  - { id: A1, statement: "a job due at 09:00 puts one item on its profile's queue at the first loop turn at or after 09:00, by calling its operation with its input", proof: "deferred:test:plugins/schedule/tests/Schedules.test.ts", sources: [S1, S4, S5, S10] }
-  - { id: A2, statement: "for any wake times and any cron, no job fires twice for one due time, across restarts, and nothing fires before it is due", proof: "deferred:property:plugins/schedule/tests/schedules.property.test.ts#refires_after_restart", sources: [S2, S11] }
-  - { id: A3, statement: "for any gap the loop was down, missed once fires exactly one catch-up for it and missed skip fires none, writing schedule.skipped per due time", proof: "deferred:property:plugins/schedule/tests/schedules.property.test.ts#once_fires_every_missed_time", sources: [S2, S8, S11, S13] }
-  - { id: A4, statement: "in a timezone with DST, a fixed-time job fires once on the repeated hour and once after the skipped one", proof: "deferred:property:plugins/schedule/tests/schedules.property.test.ts#dst_fires_twice", sources: [S9, S13] }
-  - { id: A5, statement: "a job naming an operation that is not mounted, or one that writes anything besides the queue, is refused at mount naming the job and the operation", proof: "deferred:test:plugins/schedule/tests/plugin.test.ts", sources: [S10] }
-  - { id: A6, statement: "an unreadable cron, an unknown timezone or a missed value other than once or skip is refused at mount naming the job and the setting", proof: "deferred:test:plugins/schedule/tests/plugin.test.ts", sources: [S2, S13] }
-  - { id: A7, statement: "every firing writes schedule.fired and every skipped due time schedule.skipped, both accepted by the event contract", proof: "deferred:test:packages/core/tests/event-contract.test.ts", sources: [S3, S6, S12] }
-  - { id: A8, statement: "a profile's loop asks its mounted schedules each turn, before discovery, and a profile mounting none behaves as before", proof: "deferred:test:packages/cli/tests/schedules.test.ts", sources: [S5] }
-  - { id: A9, statement: "the built plugin, driven by a fake clock in another process, fires an errand job once, coalesces a slept gap under once and skips it under skip", proof: "assertion:schedule.a_firing_puts_work_on_the_queue", sources: [S1, S2, S7] }
+  - { id: A1, statement: "a job due at 09:00 puts one item on its profile's queue at the first loop turn at or after 09:00, by calling its operation with its input", proof: "test:plugins/schedule/tests/Schedules.test.ts", sources: [S1, S4, S5, S10], done: true }
+  - { id: A2, statement: "for any wake times and any cron, no job fires twice for one due time, across restarts, and nothing fires before it is due", proof: "property:plugins/schedule/tests/schedules.property.test.ts#refires_after_restart", sources: [S2, S11], done: true }
+  - { id: A3, statement: "for any gap the loop was down, missed once fires exactly one catch-up for it and missed skip fires none, writing schedule.skipped per due time", proof: "property:plugins/schedule/tests/schedules.property.test.ts#once_fires_every_missed_time", sources: [S2, S8, S11, S13], done: true }
+  - { id: A4, statement: "in a timezone with DST, a fixed-time job fires once on the repeated hour and once after the skipped one", proof: "property:plugins/schedule/tests/schedules.property.test.ts#dst_fires_twice", sources: [S9, S13], done: true }
+  - { id: A5, statement: "a job naming an operation that is not mounted, or one that writes anything besides the queue, is refused at mount naming the job and the operation", proof: "test:plugins/schedule/tests/plugin.test.ts", sources: [S10], done: true }
+  - { id: A6, statement: "an unreadable cron, an unknown timezone or a missed value other than once or skip is refused at mount naming the job and the setting", proof: "test:plugins/schedule/tests/plugin.test.ts", sources: [S2, S13], done: true }
+  - { id: A7, statement: "every firing writes schedule.fired and every skipped due time schedule.skipped, both accepted by the event contract", proof: "test:packages/core/tests/event-contract.test.ts", sources: [S3, S6, S12], done: true }
+  - { id: A8, statement: "a profile's loop asks its mounted schedules each turn, before discovery, and a profile mounting none behaves as before", proof: "test:packages/cli/tests/schedules.test.ts", sources: [S5], done: true }
+  - { id: A9, statement: "the built plugin, driven by a fake clock in another process, fires an errand job once, coalesces a slept gap under once and skips it under skip", proof: "assertion:schedule.a_firing_puts_work_on_the_queue", sources: [S1, S2, S7], done: true }
 crosses:
-  - { mechanism: queue-and-store, answer: works, proof: "deferred:A1; a firing enqueues through the operation's own write, never the queue directly" }
-  - { mechanism: events-and-notifications, answer: works, proof: "deferred:test:packages/core/tests/event-contract.test.ts" }
+  - { mechanism: queue-and-store, answer: works, proof: "A1; a firing enqueues through the operation's own write, never the queue directly" }
+  - { mechanism: events-and-notifications, answer: works, proof: "test:packages/core/tests/event-contract.test.ts" }
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "only two kinds join the event log's union; no tracker or code host write changes, and a job calls an operation that writes only the queue" }
 guarantee:
   - { holds: "a schedule fires each due time at most once, and only while its profile's loop runs", not_against: "a clock moved backwards by hand, which may fire a time again" }

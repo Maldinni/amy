@@ -390,6 +390,11 @@
           "description": ""
         },
         {
+          "title": "A schedule puts work on the queue",
+          "path": "/design/a-schedule-puts-work-on-the-queue",
+          "description": ""
+        },
+        {
           "title": "A shipped workflow runs as a phase",
           "path": "/design/a-shipped-workflow-runs-as-a-phase",
           "description": ""
@@ -2383,6 +2388,17 @@
       "file": "docs/design/a-run-that-goes-in-circles-stops.md",
       "edit": "https://github.com/nicolasmelo1/amy/blob/main/docs/design/a-run-that-goes-in-circles-stops.md",
       "title": "A run that goes in circles stops",
+      "description": "",
+      "group": "",
+      "order": 999,
+      "generated": false,
+      "headings": []
+    },
+    {
+      "path": "/design/a-schedule-puts-work-on-the-queue",
+      "file": "docs/design/a-schedule-puts-work-on-the-queue.md",
+      "edit": "https://github.com/nicolasmelo1/amy/blob/main/docs/design/a-schedule-puts-work-on-the-queue.md",
+      "title": "A schedule puts work on the queue",
       "description": "",
       "group": "",
       "order": 999,

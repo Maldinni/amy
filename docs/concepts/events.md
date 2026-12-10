@@ -137,7 +137,7 @@ due time the loop was not running for, under `missed: skip`, writes
 `schedule.skipped`. Neither names a piece of work: a firing only calls an
 operation that writes the queue, and what that work becomes is the workflow
 that picks it up. Why: [a schedule puts work on the
-queue](../../plans/a-schedule-puts-work-on-the-queue.md).
+queue](../../docs/design/a-schedule-puts-work-on-the-queue.md).
 
 ## The log is local, and names real work
 
