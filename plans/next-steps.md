@@ -85,7 +85,6 @@ The next foundation after An action acts is composable MAD: durable outcomes, op
 | 75 | [A failed update does not hold the daemon](a-failed-update-does-not-hold-the-daemon.md) |
 | 76 | [The chat climbs its own ladder](the-chat-climbs-its-own-ladder.md) |
 | 77 | [A diverged branch is merged, not refused](a-diverged-branch-is-merged-not-refused.md) |
-| 78 | [A run handed tools is held to them](a-run-handed-tools-is-held-to-them.md) |
 | 79 | [Linear is read through its MCP server](linear-is-read-through-its-mcp-server.md) |
 | 80 | [A take says what it found](a-take-says-what-it-found.md) |
 | 81 | [A reply is said where the config names it](a-reply-is-said-where-the-config-names-it.md) |

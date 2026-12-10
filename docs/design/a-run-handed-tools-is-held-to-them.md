@@ -22,14 +22,14 @@ touches:
   - plugins/hermes-agent/tests/HermesHarness.test.ts
   - docs/concepts/harnesses.md
 criteria:
-  - { id: A1, statement: "a claude run handed tools runs under --permission-mode dontAsk with --allowedTools naming Read, Grep, Glob and every tool given, whatever permissionMode is configured; a run handed none is unchanged", proof: "deferred:test:plugins/claude/tests/ClaudeHarness.test.ts", sources: [S1, S3, S4, S5, S9] }
-  - { id: A2, statement: "a claude run handed both tools and readOnly runs under plan, the stricter of the two, and names no tool that writes", proof: "deferred:test:plugins/claude/tests/ClaudeHarness.test.ts", sources: [S3, S8] }
-  - { id: A3, statement: "a codex run and a hermes-agent run handed tools are refused before any process starts, spending nothing and saying the harness cannot hold a run to a tool list, so a relay hands the step to the next rung", proof: "deferred:test:plugins/codex/tests/CodexHarness.test.ts", sources: [S6, S7, S8] }
-  - { id: A4, statement: "the harness conformance suite asks every harness for a run handed tools, and passes a harness only when it ran held to them or refused before starting", proof: "deferred:test:packages/agent-kit/tests/harness-conformance.test.ts", sources: [S2, S8] }
-  - { id: A5, statement: "an empty tools list, or one holding a blank name, is read as no list: the run is unchanged on every harness", proof: "deferred:test:plugins/hermes-agent/tests/HermesHarness.test.ts", sources: [S8] }
+  - { id: A1, statement: "a claude run handed tools runs under --permission-mode dontAsk with --allowedTools naming Read, Grep, Glob and every tool given, whatever permissionMode is configured; a run handed none is unchanged", proof: "test:plugins/claude/tests/ClaudeHarness.test.ts", sources: [S1, S3, S4, S5, S9], done: true }
+  - { id: A2, statement: "a claude run handed both tools and readOnly runs under plan, the stricter of the two, and names no tool that writes", proof: "test:plugins/claude/tests/ClaudeHarness.test.ts", sources: [S3, S8], done: true }
+  - { id: A3, statement: "a codex run and a hermes-agent run handed tools are refused before any process starts, spending nothing and saying the harness cannot hold a run to a tool list, so a relay hands the step to the next rung", proof: "test:plugins/codex/tests/CodexHarness.test.ts", sources: [S6, S7, S8], done: true }
+  - { id: A4, statement: "the harness conformance suite asks every harness for a run handed tools, and passes a harness only when it ran held to them or refused before starting", proof: "test:packages/agent-kit/tests/harness-conformance.test.ts", sources: [S2, S8], done: true }
+  - { id: A5, statement: "an empty tools list, or one holding a blank name, is read as no list: the run is unchanged on every harness", proof: "test:plugins/hermes-agent/tests/HermesHarness.test.ts", sources: [S8], done: true }
 crosses:
-  - { mechanism: agent-replies, answer: works, proof: "deferred:A3; a refused run reads as refused, the same reply readOnly's refusal gives" }
-  - { mechanism: attempts-and-waits, answer: works, proof: "deferred:A3; a run refused before it starts spends no attempt, as readOnly's does" }
+  - { mechanism: agent-replies, answer: works, proof: "A3; a refused run reads as refused, the same reply readOnly's refusal gives" }
+  - { mechanism: attempts-and-waits, answer: works, proof: "A3; a run refused before it starts spends no attempt, as readOnly's does" }
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "only the Harness port gains a field; no tracker or code host write changes" }
 guarantee:
   - { holds: "a run handed tools uses no tool outside them and the three readers, or does not run", not_against: "a tool the CLI itself runs with no permission check, which no flag amy passes can stop" }

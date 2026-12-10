@@ -151,7 +151,7 @@ hands it on. A step that names its tools is held to them by claude, under
 `dontAsk` with `--allowedTools` naming those tools and `Read`, `Grep` and
 `Glob`; codex and hermes-agent cannot hold a run to a tool list and refuse it
 the same way, as
-[a run handed tools is held to them](../../plans/a-run-handed-tools-is-held-to-them.md)
+[a run handed tools is held to them](../../docs/design/a-run-handed-tools-is-held-to-them.md)
 sets out. Why:
 [a run carries only what amy hands it](../design/a-run-carries-only-what-amy-hands-it.md).
 
