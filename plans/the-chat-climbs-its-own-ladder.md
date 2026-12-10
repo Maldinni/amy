@@ -25,6 +25,8 @@ touches:
   - docs/concepts/harnesses.md
   - docs/reference/configuration.md
   - docs/start/configuration.md
+  - registry/cli.json
+  - registry/core.json
   - packages/cli/src/config.ts
   - packages/cli/src/config-template.ts
   - packages/cli/tests/config.test.ts
