@@ -1,5 +1,5 @@
 ---
-base: f4282cadec995255a7980b86b8927582cde4e9b6
+base: 1213de25142b13bcbf6716789b55619bba2cf8c7
 sources:
   - { id: S1, kind: friction, said: "2026-11-18: a profile whose config.yaml sets agent.ladderByStep.chat to [claude:opus] is answered in the chat by Sonnet" }
   - { id: S2, kind: code, ref: "packages/core/src/chat/desk.ts", symbol: "harnessFor", said: "a conversation not pinned by /harness is answered by the first mounted harness; no ladder is read" }
