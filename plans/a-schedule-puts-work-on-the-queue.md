@@ -1,5 +1,5 @@
 ---
-base: 1cdf02d36b1442092f7d199250f5c9a6b0af14f0
+base: 1213de25142b13bcbf6716789b55619bba2cf8c7
 sources:
   - { id: S1, kind: decision, said: "a cron only puts work on the queue; almost every harness has one, and a state machine should be started by one too. Decided 2026-11-12" }
   - { id: S2, kind: decision, said: "a schedule fires only while the machine and its loop run; a firing missed while it slept runs once on wake or is skipped, as the plugin's own block in ~/.amy/config.yaml says. Decided 2026-11-12" }
