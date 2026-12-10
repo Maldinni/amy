@@ -80,3 +80,10 @@ amy finds work by polling or, with the events plans, by being told; nothing
 starts work at a time. A schedule plugin names jobs in `~/.amy/config.yaml`,
 each a cron and an operation that writes only the queue. While the loop runs,
 each due time puts work on the queue exactly once.
+
+A time is on time within `graceMs` of its due time, five minutes unless said.
+The loop cannot tell a turn held by a long agent run from a sleep, so a time
+found later than that is a gap either way: under `once` it runs late as a
+catch-up, folded with the first on-time time after it, and under `skip` it is
+skipped, not delayed. A job walks at most a thousand due times per turn, and the
+line says `more` when others followed.
