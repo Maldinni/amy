@@ -227,6 +227,30 @@ describe("a step that must change nothing", () => {
   });
 });
 
+describe("a step that names its tools", () => {
+  it("refuses it without running, because -z cannot hold a run to a tool list", async () => {
+    const { runner, harness } = hermesWriting(REAL_USAGE);
+
+    const reply = await harness.ask("why did it fail?", "/w", { tools: ["Bash(git status:*)"] });
+
+    expect(runner.callsTo("hermes")).toEqual([]);
+    expect(reply.run.outcome).toBe("failed");
+    expect(reply.run.durationMs).toBe(0);
+    expect(reply.run.output).toMatch(/cannot hold a run to a tool list/);
+  });
+
+  it("runs it as it was when the list is empty or holds a blank name", async () => {
+    for (const tools of [[], ["Bash", ""]]) {
+      const { runner, harness } = hermesWriting(REAL_USAGE);
+
+      const reply = await harness.ask("fix it", "/w", { tools });
+
+      expect(runner.callsTo("hermes")).toHaveLength(1);
+      expect(reply.run.outcome).not.toBe("failed");
+    }
+  });
+});
+
 describe("a run apart from the operator's own Hermes", () => {
   it("runs in the configured profile, named before the one-shot", async () => {
     const runner = new ScriptedRunner([{ match: (command) => command === "hermes", result: { stdout: "done", exitCode: 0 } }]);

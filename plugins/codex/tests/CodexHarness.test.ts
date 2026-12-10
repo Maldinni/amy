@@ -84,6 +84,24 @@ describe("the app-server harness", () => {
     expect(findings).toEqual([]);
   });
 
+  it("refuses a run handed tools before the app-server starts, because it cannot hold a run to a tool list", async () => {
+    let started = false;
+    const app: CodexAppServer = { run: async () => { started = true; return { turn: completed }; } };
+
+    const reply = await new CodexHarness(new ScriptedRunner(), { model: "gpt-5" }, app).ask("go", "/work", { tools: ["Bash(git status:*)"] });
+
+    expect(started).toBe(false);
+    expect(reply.run).toMatchObject({ outcome: "failed", durationMs: 0, costSource: "unknown" });
+    expect(reply.run.output).toMatch(/cannot hold a run to a tool list/);
+  });
+
+  it("runs a run handed an empty list or a blank name as it was", async () => {
+    for (const tools of [[], ["Bash", " "]]) {
+      const reply = await harnessFor({ turn: completed }).ask("go", "/work", { tools });
+      expect(reply.run.outcome).toBe("completed");
+    }
+  });
+
   it("preserves app-server usage, computed pricing and completed outcome", async () => {
     const reply = await harnessFor({ turn: completed }).ask("fix it", "/work");
     expect(reply).toMatchObject({

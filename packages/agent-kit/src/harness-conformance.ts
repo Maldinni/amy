@@ -13,6 +13,8 @@ export type Granted = "write" | "read-only" | "nothing";
 export interface HarnessUnderTest {
   readonly harness: Harness;
   granted(): Granted;
+  /** Whether the last run was held to the tools it was handed; a harness that cannot says nothing and must refuse. */
+  heldToTools?(): boolean;
 }
 
 /**
@@ -33,6 +35,7 @@ export async function harnessConformance(make: () => HarnessUnderTest): Promise<
   }
   const reading = await granted(make(), true, findings);
   if (reading === "write") findings.push("a read-only run is handed a way to write");
+  await aToolsRun(make(), findings);
   await aSkillTurn(make(), findings);
   return findings;
 }
@@ -46,6 +49,21 @@ async function granted(probe: HarnessUnderTest, readOnly: boolean, findings: str
     return undefined;
   }
   return probe.granted();
+}
+
+/**
+ * Asks for a run handed tools. A run that used others is a step that was told
+ * to keep to a list and did not, so it passes only if it ran held to them or
+ * was refused before it started, by a failed run or a throw.
+ */
+async function aToolsRun(probe: HarnessUnderTest, findings: string[]): Promise<void> {
+  try {
+    const reply = await probe.harness.ask("change it", os.tmpdir(), { tools: ["Bash(git status:*)"] });
+    const refused = reply.run.outcome === "failed" || reply.run.outcome === "abandoned";
+    if (!refused && !probe.heldToTools?.()) findings.push("a run handed tools was neither held to them nor refused");
+  } catch {
+    // A harness that refuses by throwing has refused.
+  }
 }
 
 /**

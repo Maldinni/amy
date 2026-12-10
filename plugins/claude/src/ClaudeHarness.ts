@@ -161,7 +161,17 @@ export class ClaudeHarness implements Harness {
     }
     // Plan mode reads and does not edit or run anything, enforced by the CLI.
     // A mode is always passed: with no mode a print-mode run may not write.
-    args.push("--permission-mode", context.readOnly ? "plan" : (this.config.permissionMode ?? "acceptEdits"));
+    const tools = context.tools?.length && context.tools.every((tool) => tool.trim()) ? context.tools : undefined;
+    if (tools && !context.readOnly) {
+      // dontAsk denies whatever is not named, where acceptEdits would let a
+      // run use any tool the edit mode allows; the readers keep the tree readable.
+      args.push("--permission-mode", "dontAsk", "--allowedTools", "Read", "Grep", "Glob", ...tools);
+    } else {
+      args.push("--permission-mode", context.readOnly ? "plan" : (this.config.permissionMode ?? "acceptEdits"));
+      // Both asked: plan is the stricter, and no given tool is named because
+      // any of them might write.
+      if (tools) args.push("--allowedTools", "Read", "Grep", "Glob");
+    }
     args.push(...ISOLATED);
     if (lent) args.push("--add-dir", lent);
     args.push("--output-format", "stream-json", "--verbose", "-p");

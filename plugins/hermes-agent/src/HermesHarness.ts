@@ -77,6 +77,9 @@ export class HermesHarness implements Harness {
     if (context.readOnly) {
       return this.refused("hermes -z cannot run without write access to the checkout, so it does not take a read-only step");
     }
+    if (context.tools?.length && context.tools.every((tool) => tool.trim())) {
+      return this.refused("hermes -z cannot hold a run to a tool list, so it does not take a step that names its tools");
+    }
     const profileArgs = this.config.profile ? ["-p", this.config.profile] : [];
     // `-s` resolves the name through the profile's roots. If a local copy in a
     // higher tier would answer instead, or the lent directory is in no root the

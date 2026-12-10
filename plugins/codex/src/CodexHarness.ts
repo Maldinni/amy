@@ -550,6 +550,19 @@ export class CodexHarness implements Harness {
     cwd: string,
     context: AskContext = {},
   ): Promise<HarnessReply> {
+    if (context.tools?.length && context.tools.every((tool) => tool.trim())) {
+      return {
+        text: "",
+        run: {
+          outcome: "failed",
+          harness: this.name,
+          model: this.config.model ?? "",
+          durationMs: 0,
+          costSource: "unknown",
+          output: "codex cannot hold a run to a tool list, so it does not take a step that names its tools",
+        },
+      };
+    }
     const started = Date.now();
     const result = await this.app.run({
       prompt,

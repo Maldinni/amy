@@ -10,17 +10,19 @@ import { HermesHarness } from "../../../plugins/hermes-agent/src/HermesHarness.j
 import { Granted, harnessConformance } from "../src/index.js";
 
 /** A harness that hands each run what `hand` says, and remembers it the way a CLI's arguments would. */
-function handing(hand: (context: AskContext) => Granted, lendsSkill = true) {
+function handing(hand: (context: AskContext) => Granted, lendsSkill = true, holdsTools = true) {
   let last: Granted = "nothing";
+  let held = false;
   const harness: Harness = {
     name: "handing",
     ...(lendsSkill ? { lendsSkill: true } : {}),
     ask: async (_prompt, _cwd, context = {}) => {
       last = hand(context);
+      held = holdsTools && Boolean(context.tools?.length);
       return { text: "done", run: fakeRun() };
     },
   };
-  return () => ({ harness, granted: () => last });
+  return () => ({ harness, granted: () => last, heldToTools: () => held });
 }
 
 describe("a harness's writing and read-only runs", () => {
@@ -67,6 +69,31 @@ describe("a skill turn on a harness that cannot take one (A8)", () => {
     };
 
     expect(await harnessConformance(() => ({ harness, granted: () => (readOnly ? "read-only" : "write") }))).toEqual([]);
+  });
+});
+
+describe("a run handed tools (A4)", () => {
+  const writes = (context: AskContext): Granted => (context.readOnly ? "read-only" : "write");
+
+  it("fails a harness that answers it without holding it to them", async () => {
+    expect(await harnessConformance(handing(writes, true, false))).toEqual(["a run handed tools was neither held to them nor refused"]);
+  });
+
+  it("accepts a harness that holds it to them", async () => {
+    expect(await harnessConformance(handing(writes))).toEqual([]);
+  });
+
+  it("accepts a harness that refuses it before starting, by a failed run or a throw", async () => {
+    for (const refuse of [async () => ({ text: "", run: fakeRun({ outcome: "failed" }) }), async () => { throw new Error("no tools"); }]) {
+      const harness: Harness = {
+        name: "refusing",
+        lendsSkill: true,
+        ask: async (prompt, cwd, context = {}) => (context.tools ? refuse() : { text: "done", run: fakeRun() }),
+      };
+      let last: Granted = "write";
+      const wrapped: Harness = { ...harness, ask: async (prompt, cwd, context = {}) => { last = context.readOnly ? "read-only" : "write"; return harness.ask(prompt, cwd, context); } };
+      expect(await harnessConformance(() => ({ harness: wrapped, granted: () => last }))).toEqual([]);
+    }
   });
 });
 

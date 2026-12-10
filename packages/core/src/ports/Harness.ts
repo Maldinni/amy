@@ -53,6 +53,14 @@ export interface AskContext {
    */
   readOnly?: boolean;
   /**
+   * The tools the run may use, by the names its CLI gives them.
+   *
+   * A harness that can hold a run to exactly these does; one that cannot
+   * refuses the run before it starts, as it does `readOnly`. An empty list,
+   * or one with a blank name, is read as no list.
+   */
+  tools?: readonly string[];
+  /**
    * The skill the prompt is addressed to, and the directory its `SKILL.md`
    * is in.
    *

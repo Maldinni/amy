@@ -6,7 +6,7 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
-import { CommandResult, CommandRunner, HarnessReply, HostServices, NodeCommandRunner, mount } from "@amykit/core";
+import { AskContext, CommandResult, CommandRunner, HarnessReply, HostServices, NodeCommandRunner, mount } from "@amykit/core";
 import { Granted, harnessConformance, nextRung } from "@amykit/agent-kit";
 import { ScriptedRunner } from "@amykit/test-fixtures";
 import { ClaudeHarness, ISOLATED, WRITING_MODES, lend } from "../src/ClaudeHarness.js";
@@ -317,6 +317,43 @@ describe("a step that must change nothing", () => {
   });
 });
 
+describe("a step handed tools", () => {
+  const argsOf = async (context: AskContext, config: { permissionMode?: string } = {}) => {
+    const runner = new ScriptedRunner([claudeReturns(envelope())]);
+    await new ClaudeHarness(runner, config).ask("go", "/w", context);
+    return runner.callsTo("claude")[0]!.args;
+  };
+  // The option is variadic: it runs to the next flag.
+  const allowed = (args: readonly string[]) => {
+    const rest = args.slice(args.indexOf("--allowedTools") + 1);
+    const end = rest.findIndex((arg) => arg.startsWith("--"));
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+
+  it("is held to them under dontAsk with the three readers, whatever mode is configured", async () => {
+    for (const permissionMode of [undefined, "bypassPermissions"]) {
+      const args = await argsOf({ tools: ["Bash(git status:*)"] }, { permissionMode });
+      expect(args.slice(args.indexOf("--permission-mode"), args.indexOf("--permission-mode") + 2)).toEqual(["--permission-mode", "dontAsk"]);
+      expect(allowed(args)).toEqual(["Read", "Grep", "Glob", "Bash(git status:*)"]);
+    }
+  });
+
+  it("is left as it was when it is handed no list, an empty one or one with a blank name", async () => {
+    for (const tools of [undefined, [], ["Bash", " "]]) {
+      const args = await argsOf({ tools });
+      expect(args).toContain("acceptEdits");
+      expect(args).not.toContain("--allowedTools");
+    }
+  });
+
+  it("runs under plan when it is also read-only, naming only the readers", async () => {
+    const args = await argsOf({ tools: ["Bash(git push:*)", "Edit"], readOnly: true });
+    expect(args).toContain("plan");
+    expect(args).not.toContain("dontAsk");
+    expect(allowed(args)).toEqual(["Read", "Grep", "Glob"]);
+  });
+});
+
 /** What a run's arguments let it do, as the CLI reads `--permission-mode`. */
 function grantedBy(args: readonly string[] | undefined): Granted {
   const at = args?.indexOf("--permission-mode") ?? -1;
@@ -330,7 +367,7 @@ describe("a step that may write", () => {
     for (const permissionMode of WRITING_MODES) {
       const findings = await harnessConformance(() => {
         const runner = new ScriptedRunner([claudeReturns(envelope())]);
-        return { harness: new ClaudeHarness(runner, { permissionMode }), granted: () => grantedBy(runner.callsTo("claude")[0]?.args) };
+        return { harness: new ClaudeHarness(runner, { permissionMode }), granted: () => grantedBy(runner.callsTo("claude")[0]?.args), heldToTools: () => Boolean(runner.callsTo("claude")[0]?.args.includes("--allowedTools")) };
       });
       expect(findings).toEqual([]);
     }
