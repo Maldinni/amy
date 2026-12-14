@@ -1,0 +1,415 @@
+{
+  "plan": "docs/design/work-that-is-over-goes-away.md",
+  "unmodifiedPassed": true,
+  "executedTests": [
+    {
+      "file": "packages/cli/tests/forget.test.ts",
+      "name": "amy forget drops the pending queue items of the work it retires, and only that work's (forget_drops_the_queue)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/forget.test.ts",
+      "name": "amy forget leaves a tombstone, not a hole, so the work is not rediscovered",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/forget.test.ts",
+      "name": "amy forget refuses work a worker is looking at, and changes nothing",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/forget.test.ts",
+      "name": "amy forget says so when nothing is kept of the work",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/forget.test.ts",
+      "name": "amy forget keeps in the event log everything that happened to a record once it is pruned (log_outlives_the_record)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices builds the composed workflow's slice after the config's own entries, its given entry standing",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices keeps separate dotted-setting leaves supplied by different project phases",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices names the machine's default repository for the tracker, and leaves its vocabulary to its slice",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices hands the tracker nothing but the default repository when nobody wrote a slice",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices gives the gate and the workflow the branch new work is cut from",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices tells a harness how to run and nothing about where work lives",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices takes the reviewer hints written under agent: to the workflow whose review prompt they are",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices hands no base-branch map when the config named none, so nothing resolves differently",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices carries the per-repository base map beside the fallback, to every reader",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices carries the gate in the command-gate plugin's own slice, beside the branches the workspace hands it",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices hands the gate no checkout map: where the checkouts live is the workspace's answer",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices carries the map the workspace's slice wrote, to the plugin that owns the workplace",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices carries the workflow's own settings to its slice, over what was derived",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices gives the relay the budget, because it is the only thing that spends",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices gives the relay the skills, because it is what decides who answers",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices says nothing about a channel that is not configured",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices keeps the derived settings a hand-written slice did not mention",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices lets an explicit setting win over the one that was derived",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices names retentionDays to the store only when the person changed it, so an older store still boots (retention_sent_only_when_changed)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices moves a legacy file-store briefsDirectory to the independent provider",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices lets the new brief-store slice override a legacy directory",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginSlices treats an empty brief provider as the explicit absence used by removal trials",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named reads the models one harness was asked for, in ladder order",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named treats a bare harness name as its configured model",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named finds nothing for a harness the ladder never mentions",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named counts a harness as named either way it can be written",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named turns the ladder into the tiers each harness plugin contributes",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "the ladder, which is the one place harnesses are named leaves the tiers empty when no ladder was written, which is one agent",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList uses what the profile asked for, in that order",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList keeps a legacy explicit file-store profile bootable with the local brief provider",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList uses the brief provider an explicit profile selected instead of adding the local one",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList replaces the recommended local brief provider for an otherwise empty profile",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList mounts providers before a workflow and checkout consumers after it",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList recommends a different set for a workflow it has never heard of",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList leaves out a channel nobody configured",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList keeps a channel that is configured",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList leaves out a harness the ladder never named",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList mounts the harnesses the ladder does name",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "pluginList always keeps the relay, because nothing else mounts the agent port",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "a ladder per step mounts a harness named only inside a step's ladder",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "a ladder per step contributes a model tier named only inside a step's ladder",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "packages/cli/tests/slices.test.ts",
+      "name": "a ladder per step hands the per-step ladder to the relay",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/FileStore.test.ts",
+      "name": "FileStore reads an absent store without creating it",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/FileStore.test.ts",
+      "name": "FileStore deletes one record and leaves the rest (delete_leaves_the_rest)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/prune.test.ts",
+      "name": "FileStore.prune removes a terminal record older than the retention (terminal_record_is_pruned)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/prune.test.ts",
+      "name": "FileStore.prune keeps a terminal record inside the retention",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/prune.test.ts",
+      "name": "FileStore.prune never removes a record that has not ended, however old (live_record_is_never_pruned)",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/file-store/tests/prune.test.ts",
+      "name": "FileStore.prune skips a record it cannot read instead of failing",
+      "status": "passed",
+      "failureMessages": []
+    },
+    {
+      "file": "plugins/serial-engine/tests/Worker.discover.test.ts",
+      "name": "Worker.discover, after work was retired does not enqueue work that amy forget advanced to a terminal state (forgotten_work_is_not_rediscovered)",
+      "status": "passed",
+      "failureMessages": []
+    }
+  ],
+  "falsifierRuns": [
+    {
+      "criterionId": "A1",
+      "falsifier": "delete_everything",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A2",
+      "falsifier": "prune_nothing",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A3",
+      "falsifier": "prune_any_state",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A4",
+      "falsifier": "rediscover_ended_work",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A5",
+      "falsifier": "forget_keeps_queue",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A6",
+      "falsifier": "forget_unlogged",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    },
+    {
+      "criterionId": "A7",
+      "falsifier": "always_send_retention",
+      "outcome": "failed_as_expected",
+      "failureKind": "assertion",
+      "mutatedProduction": true,
+      "artificialTestFailure": false
+    }
+  ],
+  "evidenceDigests": {
+    "plugins/file-store/tests/FileStore.test.ts": "sha256:50dac0b844ae1fba30af6fd29b868c207cfc815f10a25bfe1617a340204f7ab9",
+    "plugins/file-store/tests/prune.test.ts": "sha256:09778643d4ab8bc0156421de4ccc31f4b7ed5e97deefbc3b2f5164e46572a01c",
+    "plugins/serial-engine/tests/Worker.discover.test.ts": "sha256:34de3743fffabde1f314d7655d59f4182b888a8a1f24c58142c58dec125f8299",
+    "packages/cli/tests/forget.test.ts": "sha256:f3b1f324cdaf46c6ebd7947a3e19fe2fe55b9727570a7a0c3d43c9f8d9672061",
+    "packages/cli/tests/slices.test.ts": "sha256:89a5ade5713f9d3330eb229fd75cf0413cf75a6ac7b0dfe7e7554595d74ed15c",
+    "packages/core/src/ports/Store.ts": "sha256:7b0301961a9d11daa0ea5b55c1c35ca5607ea64c99a981ef9703a8047d34e056",
+    "plugins/file-store/src/FileStore.ts": "sha256:0310e42f32975a73e25739a8e7685066abe99c4a65c537277cf063db9bac605e",
+    "plugins/file-store/src/config.ts": "sha256:462fee20962a2904441037f0cfc1b0393909a18a14b6a5f90b568a90c673afba",
+    "plugins/file-store/src/plugin.ts": "sha256:99b085e9804a787db84ee7e37755bf64c3812e770d6569ad70b53ef5ccabdd0b",
+    "packages/cli/src/index.ts": "sha256:42547a44b0a4fa289f68181a29d7ac3dac9716d46546e0d3dc912e438a5de92d",
+    "packages/cli/src/forget.ts": "sha256:8da7d4964285dc0197c4f91c54e9d9fe02b24a533855dc82078d94f47af1512c",
+    "packages/cli/src/slices.ts": "sha256:2321caf05c89c0f11114d6b013bba8804e96e5c9ca94526714e0f3b88dc1a9ed",
+    "plugins/file-queue/src/FileQueue.ts": "sha256:ee02f2d6f2cf9b13d40188ee6e1f81ddcdbbcdeee69d5eef184d58930a9b48a9",
+    "docs/concepts/ports.md": "sha256:0c4a6e69c61f73ed75dbded97e14ea5969692162f6b18f08dac5ef734104ec1d",
+    "docs/reference/cli.md": "sha256:5f623e19e867f21cd66f4711d842da446d6a9be1fb9c8c4dd802c13e86fdf678",
+    "docs/reference/plugins.md": "sha256:5cdecc08ada328f466d79d262ca0668c30d7a74096644ea3ff1205897f61c9ea",
+    "docs/reference/contracts.md": "sha256:d9f1778cc4d8615fd69c939affbd77f596c897aac694193d4f4e1f4a40432881",
+    "plugins/file-store/README.md": "sha256:7078d15b7258653f1c2dc32e55a36c09138f7a6afbc22d7f5b7a9ad6cc92d95a",
+    "plugins/serial-engine/src/Worker.ts": "sha256:0d676d6ab61c84ca44dc35e9bd6e7d9c526cbaffb0eacca092bbdab27c797bfc",
+    "docs/reference/configuration.md": "sha256:824ad0db0ab2cae1fd2a6d52d16658e5babae2724f98383df96534f54f8b2601",
+    "docs/start/installation.md": "sha256:f0674a1ffac61b89a8d21fc783f46d98aee2d2730acf6e3f17ca78e43caf726d",
+    "plugins/serial-engine/README.md": "sha256:4615ac9d1fc926b77f2fef40cecac506aa2766bd77898433c868cb0d84cbf6f0"
+  },
+  "observedBoundaries": [
+    "built-cli"
+  ]
+}

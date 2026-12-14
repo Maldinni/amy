@@ -40,13 +40,13 @@ touches:
   - docs/start/installation.md
   - plugins/serial-engine/README.md
 criteria:
-  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "deferred:test:plugins/file-store/tests/FileStore.test.ts#delete_leaves_the_rest", falsifiers: [delete_everything], sources: [S1, S6] }
-  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "deferred:test:plugins/file-store/tests/prune.test.ts#terminal_record_is_pruned", falsifiers: [prune_nothing], sources: [S3, S7] }
-  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "deferred:test:plugins/file-store/tests/prune.test.ts#live_record_is_never_pruned", falsifiers: [prune_any_state], sources: [S4, S7] }
-  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "deferred:test:plugins/serial-engine/tests/Worker.discover.test.ts#forgotten_work_is_not_rediscovered", falsifiers: [rediscover_ended_work], sources: [S2, S4, S8] }
-  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "deferred:test:packages/cli/tests/forget.test.ts#forget_drops_the_queue", falsifiers: [forget_keeps_queue], sources: [S9] }
-  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "deferred:test:packages/cli/tests/forget.test.ts#log_outlives_the_record", falsifiers: [forget_unlogged], sources: [S5] }
-  - { id: A7, statement: "the store is sent retentionDays only when the person changed it, so a store published before the setting still boots", proof: "deferred:test:packages/cli/tests/slices.test.ts#retention_sent_only_when_changed", falsifiers: [always_send_retention], sources: [S7] }
+  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts#delete_leaves_the_rest", falsifiers: [delete_everything], sources: [S1, S6], done: true }
+  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "test:plugins/file-store/tests/prune.test.ts#terminal_record_is_pruned", falsifiers: [prune_nothing], sources: [S3, S7], done: true }
+  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "test:plugins/file-store/tests/prune.test.ts#live_record_is_never_pruned", falsifiers: [prune_any_state], sources: [S4, S7], done: true }
+  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "test:plugins/serial-engine/tests/Worker.discover.test.ts#forgotten_work_is_not_rediscovered", falsifiers: [rediscover_ended_work], sources: [S2, S4, S8], done: true }
+  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "test:packages/cli/tests/forget.test.ts#forget_drops_the_queue", falsifiers: [forget_keeps_queue], sources: [S9], done: true }
+  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "test:packages/cli/tests/forget.test.ts#log_outlives_the_record", falsifiers: [forget_unlogged], sources: [S5], done: true }
+  - { id: A7, statement: "the store is sent retentionDays only when the person changed it, so a store published before the setting still boots", proof: "test:packages/cli/tests/slices.test.ts#retention_sent_only_when_changed", falsifiers: [always_send_retention], sources: [S7], done: true }
 crosses:
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "the Store port gains delete; no tracker or code host write is added" }
   - { mechanism: queue-and-store, answer: works, proof: "test:packages/cli/tests/forget.test.ts" }

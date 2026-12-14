@@ -63,7 +63,6 @@ The next foundation after An action acts is composable MAD: durable outcomes, op
 | 49 | [The canvas can be seen another way](the-canvas-can-be-seen-another-way.md) |
 | 50 | [A skill ladder for your own steps](a-skill-ladder-for-your-own-steps.md) |
 | 51 | [Compatibility is a capability, not a version](compatibility-is-a-capability-not-a-version.md) |
-| 52 | [Work that is over goes away](work-that-is-over-goes-away.md) |
 | 53 | [An escalation can be withdrawn](an-escalation-can-be-withdrawn.md) |
 | 54 | [A skill for the half-step](a-skill-for-the-half-step.md) |
 | 55 | [A review thread can be replied to](a-review-thread-can-be-replied-to.md) |

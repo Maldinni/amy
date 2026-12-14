@@ -778,6 +778,11 @@
           "title": "What runs is not this repo",
           "path": "/design/what-runs-is-not-this-repo",
           "description": ""
+        },
+        {
+          "title": "Work that is over goes away",
+          "path": "/design/work-that-is-over-goes-away",
+          "description": ""
         }
       ]
     },
@@ -4376,6 +4381,17 @@
           "slug": "acceptance-criteria"
         }
       ]
+    },
+    {
+      "path": "/design/work-that-is-over-goes-away",
+      "file": "docs/design/work-that-is-over-goes-away.md",
+      "edit": "https://github.com/nicolasmelo1/amy/blob/main/docs/design/work-that-is-over-goes-away.md",
+      "title": "Work that is over goes away",
+      "description": "",
+      "group": "",
+      "order": 999,
+      "generated": false,
+      "headings": []
     },
     {
       "path": "/development/contributing",
