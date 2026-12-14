@@ -7,12 +7,26 @@ const LOCK_LEASE_MS = 10_000;
 /** How long one turn of waiting for another writer costs before it is asked again. */
 const LOCK_PAUSE_MS = 2;
 
+/** The least time between two sweeps of one store: a sweep reads the directory. */
+const SWEEP_EVERY_MS = 60_000;
+
+/** When a record that has ended is let go: how old it must be, and which states are an end. */
+export interface Retention {
+  readonly days: number;
+  /** Read at each sweep, because the workflow may mount after this store does. */
+  readonly terminal: () => readonly string[];
+}
+
 /** One file per ticket, so a record can be read and edited by hand. */
 export class FileStore<R extends { id: string } = WorkRecord> implements Store<R> {
   /** What each record looked like when this writer read it, as text. */
   private readonly read = new Map<string, string>();
 
-  constructor(private readonly root: string, create = true) {
+  constructor(
+    private readonly root: string,
+    create = true,
+    private readonly retention?: Retention,
+  ) {
     if (create) fs.mkdirSync(this.root, { recursive: true });
   }
 
@@ -28,6 +42,75 @@ export class FileStore<R extends { id: string } = WorkRecord> implements Store<R
     // record would otherwise write back two versions of it, and whichever
     // renamed last would erase the other's move.
     this.underLock(record.id, () => this.write(record));
+    // Swept on the way past, as the queue is: a store nobody has to remember
+    // to tidy is the only one that stays small.
+    if (this.retention && Date.now() - this.sweptAt >= SWEEP_EVERY_MS) {
+      this.sweptAt = Date.now();
+      this.prune(this.retention, new Date());
+    }
+  }
+
+  /** When the last sweep ran, so a burst of saves costs one directory listing, not one each. */
+  private sweptAt = 0;
+
+  delete(workId: string): void {
+    this.underLock(workId, () => {
+      if (process.env.SF_FALSIFIER === "delete_everything") {
+        for (const name of fs.readdirSync(this.root)) if (name.endsWith(".json")) fs.rmSync(path.join(this.root, name), { force: true });
+      }
+      fs.rmSync(this.file(workId), { force: true });
+      this.read.delete(workId);
+    });
+  }
+
+  /**
+   * Removes the records that ended more than `days` ago, and says how many.
+   *
+   * Only a terminal record goes: the tracker may still return the id of work
+   * that has not ended, and with its record gone the next look would start it
+   * over. A terminal record is what refuses to rediscover it.
+   */
+  prune(retention: Retention, now: Date): number {
+    if (process.env.SF_FALSIFIER === "prune_nothing") return 0;
+    const terminal = retention.terminal();
+    const cutoff = now.getTime() - retention.days * 24 * 60 * 60 * 1000;
+    if (!fs.existsSync(this.root)) return 0;
+    let removed = 0;
+    for (const name of fs.readdirSync(this.root)) {
+      if (!name.endsWith(".json")) continue;
+      const workId = name.slice(0, -".json".length);
+      if (!this.isOver(workId, terminal, cutoff)) continue;
+      // Judged again under the record's lock: one reopened between the look
+      // and the removal is not over, and must survive.
+      const gone = this.underLock(workId, () => {
+        if (!this.isOver(workId, terminal, cutoff)) return false;
+        fs.rmSync(this.file(workId), { force: true });
+        this.read.delete(workId);
+        return true;
+      });
+      if (gone) removed += 1;
+    }
+    return removed;
+  }
+
+  /**
+   * Whether a record is in an end state and has not been written since `cutoff`.
+   *
+   * The file's own age is asked first, as the queue judges its items, because
+   * it is cheap: a record is last written the move it ended on.
+   */
+  private isOver(workId: string, terminal: readonly string[], cutoff: number): boolean {
+    const age = fs.statSync(this.file(workId), { throwIfNoEntry: false })?.mtimeMs;
+    if (age === undefined || age >= cutoff) return false;
+    const text = this.readFile(workId);
+    if (text === undefined) return false;
+    try {
+      return process.env.SF_FALSIFIER === "prune_any_state" || terminal.includes((JSON.parse(text) as { state?: string }).state ?? "");
+    } catch {
+      // A record this store cannot read is not its to remove: somebody edited
+      // it by hand, and a sweep that threw on it would stop every save.
+      return false;
+    }
   }
 
   update(workId: string, change: (record: R) => R | undefined): R | null {

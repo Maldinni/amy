@@ -395,7 +395,7 @@ Work records kept as one file per item.
 | Source | `plugins/file-store` |
 | Mounts | `store` |
 | Contributes | _nothing_ |
-| Needs in the environment | _nothing_ |
+| Needs in the environment | `SF_FALSIFIER` |
 | Depends on | `@amykit/core`, `@amykit/plugin-file-brief-store` |
 
 ```yaml
@@ -403,12 +403,14 @@ plugins:
   "@amykit/plugin-file-store":
     briefsDirectory: …
     directory: tickets
+    retentionDays: 7
 ```
 
 | Setting | Type | Required | Default | What it is |
 | :-- | :-- | :-- | :-- | :-- |
 | `briefsDirectory` | `string` | no |  | deprecated: where briefs are kept, translated to @amykit/plugin-file-brief-store so existing installs keep their briefs |
 | `directory` | `string` | no | `tickets` | where the records are kept, relative to the state directory. One per workflow, so two profiles under one `.amy` do not read each other's work |
+| `retentionDays` | `number` | no | `7` | how long a record that has ended is kept before it is pruned; one that has not ended is never pruned |
 
 ### `@amykit/plugin-file-tasks`
 
@@ -683,7 +685,7 @@ Advances one work item by one move per tick.
 | Source | `plugins/serial-engine` |
 | Mounts | the engine |
 | Contributes | _nothing_ |
-| Needs in the environment | _nothing_ |
+| Needs in the environment | `SF_FALSIFIER` |
 | Depends on | `@amykit/core` |
 
 ```yaml

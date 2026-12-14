@@ -96,6 +96,9 @@ That is how these grew:
   search at that revision, without switching a standing checkout. Record
   the commit with the source in the brief so the criterion can be traced
   to what was read.
+- `Store` can `delete` one record, so a record that has ended is pruned once
+  it is older than the store's retention
+  ([work that is over goes away](../design/work-that-is-over-goes-away.md)).
 
 <!-- amy:generated core-contracts -->
 
@@ -340,6 +343,7 @@ Declared in `packages/core/src/ports/Store.ts`.
 | `load(workId: string): R \| null` |  |
 | `save(record: R): void` |  |
 | `all(): R[]` |  |
+| `delete(workId: string): void` | Removes one record and leaves the rest. Removing what is not there is not an error: two sweeps meeting at one record both want it gone. Optional, as `update` is, so a store that keeps no files is not forced to invent one. |
 | `update(workId: string, change: (record: R) => R \| undefined): R \| null` | Reads, changes and writes one record while no other writer can move it. |
 
 ### `TrackerReads`

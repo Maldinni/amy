@@ -52,6 +52,7 @@ See [Workflows and profiles](../start/workflows-and-profiles.md).
 | [`amy config explain [plugin]`](#amy-config-explain [plugin]) | Every setting the machine and its mounted plugins carry, with its type, default and why |
 | [`amy contract`](#amy-contract) | This install's whole contract, amy's services and every mounted plugin's operations, as an OpenAPI document |
 | [`amy doctor`](#amy-doctor) | Check everything the machine depends on before it touches a ticket |
+| [`amy forget`](#amy-forget) | Retire work that cannot end on its own, such as a removed ticket or a gone pull request |
 | [`amy look`](#amy-look) | Look at one piece of work now, rather than when it was next due |
 | [`amy plugin`](#amy-plugin) | What is mounted, and what is not |
 | [`amy plugin list`](#amy-plugin-list) | The plugins this install mounts, and what they assembled into |
@@ -214,6 +215,18 @@ Check everything the machine depends on before it touches a ticket
 ```sh
 amy doctor
 ```
+
+### `amy forget`
+
+Retire work that cannot end on its own, such as a removed ticket or a gone pull request
+
+```sh
+amy forget <workId>
+```
+
+| Argument | Required | What it is |
+| :-- | :-- | :-- |
+| `<workId>` | yes | the work to retire, such as a ticket key |
 
 ### `amy look`
 

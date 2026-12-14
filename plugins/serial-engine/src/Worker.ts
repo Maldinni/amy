@@ -137,7 +137,7 @@ export class Worker {
     for (const found of await this.deps.runtime.found()) {
       const { workId, priority } = typeof found === "string" ? { workId: found, priority: undefined } : found;
       const existing = this.deps.records.load(workId);
-      if (existing && terminal.includes(existing.state)) continue;
+      if (existing && process.env.SF_FALSIFIER !== "rediscover_ended_work" && terminal.includes(existing.state)) continue;
       if (this.deps.queue.pending().some((item) => item.workId === workId)) {
         this.deps.queue.reprioritize?.(workId, priority);
         continue;

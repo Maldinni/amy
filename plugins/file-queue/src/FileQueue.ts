@@ -236,6 +236,19 @@ export class FileQueue implements Queue {
     return null;
   }
 
+  /**
+   * Takes every look still waiting at one piece of work off the queue, and
+   * says how many went.
+   *
+   * For work that has ended: nothing is due of it. A look already claimed is
+   * left to finish, because its worker owns it and will complete it.
+   */
+  drop(workId: string): number {
+    const waiting = this.read(READY).filter((item) => item.workId === workId);
+    for (const item of waiting) fs.rmSync(this.file(READY, item), { force: true });
+    return waiting.length;
+  }
+
   running(): QueueItem[] {
     return this.read(RUNNING);
   }

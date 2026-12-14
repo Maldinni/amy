@@ -17,7 +17,7 @@ Every install that runs an engine needs a record store, and this is the local on
 | Operations | _none_ |
 | Commands | _none_ |
 | Events | _none_ |
-| Environment | _none_ |
+| Environment | `SF_FALSIFIER` |
 
 ## Install
 
@@ -41,16 +41,26 @@ plugins:
   "@amykit/plugin-file-store":
     briefsDirectory: <string>
     directory: "tickets"
+    retentionDays: 7
 ```
 
 | Setting | Type | Required | Default | What it is |
 | :-- | :-- | :-- | :-- | :-- |
 | `briefsDirectory` | `string` | no |  | deprecated: where briefs are kept, translated to @amykit/plugin-file-brief-store so existing installs keep their briefs |
 | `directory` | `string` | no | `tickets` | where the records are kept, relative to the state directory. One per workflow, so two profiles under one `.amy` do not read each other's work |
+| `retentionDays` | `number` | no | `7` | how long a record that has ended is kept before it is pruned; one that has not ended is never pruned |
 
 Every field is checked at boot against the schema this package declares. A key that is
 not one of the above is a refusal naming the plugin and the key, not a setting that
 silently never applied.
+
+## Environment
+
+This package reads the following, which `amy doctor` checks for you:
+
+| Variable |  |
+| :-- | :-- |
+| `SF_FALSIFIER` | required at mount |
 
 ## Where the reasoning is
 

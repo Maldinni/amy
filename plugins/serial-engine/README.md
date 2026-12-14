@@ -17,7 +17,7 @@ Every install that runs work needs an engine, and this is the default: each tick
 | Operations | _none_ |
 | Commands | _none_ |
 | Events | _none_ |
-| Environment | _none_ |
+| Environment | `SF_FALSIFIER` |
 
 ## Install
 
@@ -55,6 +55,14 @@ plugins:
 Every field is checked at boot against the schema this package declares. A key that is
 not one of the above is a refusal naming the plugin and the key, not a setting that
 silently never applied.
+
+## Environment
+
+This package reads the following, which `amy doctor` checks for you:
+
+| Variable |  |
+| :-- | :-- |
+| `SF_FALSIFIER` | required at mount |
 
 ## Where the reasoning is
 

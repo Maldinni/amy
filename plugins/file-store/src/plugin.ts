@@ -8,6 +8,12 @@ export const plugin = definePlugin<typeof configSchema>({
   name: "@amykit/plugin-file-store",
   configSchema,
   register(registry, ctx) {
-    registry.store(new FileStore(path.join(ctx.paths.state, ctx.config.directory), !ctx.readOnly));
+    registry.store(
+      new FileStore(path.join(ctx.paths.state, ctx.config.directory), !ctx.readOnly, {
+        days: ctx.config.retentionDays,
+        // A read-only mount only looks; sweeping is for the writer.
+        terminal: () => (ctx.readOnly ? [] : ctx.workflow()?.terminalStates ?? []),
+      }),
+    );
   },
 });
