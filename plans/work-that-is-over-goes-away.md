@@ -1,4 +1,5 @@
 ---
+base: a638956756cff0786c29d281043074132cb32f49
 sources:
   - { id: S1, kind: code, ref: "packages/core/src/ports/Store.ts", said: "FileQueue.prune drops finished items past the queue plugin's retentionDays; plugin-file-store declares only a directory, and Store is load, save, all, with no delete, so a record stays on disk until removed by hand" }
   - { id: S2, kind: code, ref: "plugins/serial-engine/src/Worker.ts", said: "terminalStates is a list (a private workflow has DONE and REVIEW_POSTED; after a workflow is a Mermaid diagram, every state leading to [*]); Worker.discover refuses to re-enqueue work in one" }
@@ -18,18 +19,39 @@ touches:
   - plugins/file-store/tests/prune.test.ts
   - packages/test-fixtures/src/fakes.ts
   - packages/cli/src/index.ts
+  - packages/cli/src/forget.ts
+  - packages/cli/src/slices.ts
+  - packages/cli/tests/slices.test.ts
+  - plugins/file-queue/src/FileQueue.ts
   - packages/cli/tests/forget.test.ts
+  - docs/concepts/ports.md
+  - docs/reference/cli.md
+  - docs/reference/plugins.md
+  - docs/reference/contracts.md
+  - plugins/file-store/README.md
   - plugins/serial-engine/tests/Worker.discover.test.ts
+  - plugins/serial-engine/src/Worker.ts
+  - registry/cli.json
+  - registry/core.json
+  - registry/plugin-file-queue.json
+  - registry/plugin-file-store.json
+  - registry/plugin-serial-engine.json
+  - docs/reference/configuration.md
+  - docs/start/installation.md
+  - plugins/serial-engine/README.md
 criteria:
-  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "test:plugins/file-store/tests/FileStore.test.ts", sources: [S1, S6] }
-  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S3, S7] }
-  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "test:plugins/file-store/tests/prune.test.ts", sources: [S4, S7] }
-  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "test:plugins/serial-engine/tests/Worker.discover.test.ts", sources: [S2, S4, S8] }
-  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "test:packages/cli/tests/forget.test.ts", sources: [S9] }
-  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "test:packages/cli/tests/forget.test.ts", sources: [S5] }
+  - { id: A1, statement: "Store.delete removes one record and leaves the rest", proof: "deferred:test:plugins/file-store/tests/FileStore.test.ts#delete_leaves_the_rest", falsifiers: [delete_everything], sources: [S1, S6] }
+  - { id: A2, statement: "a terminal record older than the retention is pruned", proof: "deferred:test:plugins/file-store/tests/prune.test.ts#terminal_record_is_pruned", falsifiers: [prune_nothing], sources: [S3, S7] }
+  - { id: A3, statement: "a record that is not terminal is never pruned, however old", proof: "deferred:test:plugins/file-store/tests/prune.test.ts#live_record_is_never_pruned", falsifiers: [prune_any_state], sources: [S4, S7] }
+  - { id: A4, statement: "amy forget on live work advances it to a terminal state, and the next discover does not enqueue it", proof: "deferred:test:plugins/serial-engine/tests/Worker.discover.test.ts#forgotten_work_is_not_rediscovered", falsifiers: [rediscover_ended_work], sources: [S2, S4, S8] }
+  - { id: A5, statement: "amy forget drops that work's pending queue items", proof: "deferred:test:packages/cli/tests/forget.test.ts#forget_drops_the_queue", falsifiers: [forget_keeps_queue], sources: [S9] }
+  - { id: A6, statement: "the event log still carries everything that happened to a record that has been pruned", proof: "deferred:test:packages/cli/tests/forget.test.ts#log_outlives_the_record", falsifiers: [forget_unlogged], sources: [S5] }
+  - { id: A7, statement: "the store is sent retentionDays only when the person changed it, so a store published before the setting still boots", proof: "deferred:test:packages/cli/tests/slices.test.ts#retention_sent_only_when_changed", falsifiers: [always_send_retention], sources: [S7] }
 crosses:
   - { mechanism: tracker-and-host-writes, answer: n/a, why: "the Store port gains delete; no tracker or code host write is added" }
-  - { mechanism: queue-and-store, answer: works, proof: "test:plugins/file-store/tests/prune.test.ts" }
+  - { mechanism: queue-and-store, answer: works, proof: "test:packages/cli/tests/forget.test.ts" }
+  - { mechanism: engines, answer: n/a, why: "Worker.discover still refuses work in a terminal state, as it did; the only line added is a hook a falsifier plants to prove the test can fail" }
+  - { mechanism: budget-and-evidence, answer: n/a, why: "no spend is measured and no evidence is sealed differently; a retired record leaves the log, which the budget is measured on, untouched" }
 guarantee:
   - { holds: "a record is pruned only in a terminal state past retention", not_against: "a non-terminal record of any age" }
   - { holds: "retired work is never rediscovered", not_against: "the tracker still returning its id, since forget leaves a terminal tombstone" }
