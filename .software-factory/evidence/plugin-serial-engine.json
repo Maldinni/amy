@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "plugin-serial-engine",
-  "implementation_sha256": "56b89341b09ef54f4af27a4483d01f69f2f73b842f13b0fc72a9d54db1257e3e",
+  "implementation_sha256": "9b7fa80ab79f106c9ca594831422d28ab5bff10bf76658b3e132a4e12b262708",
   "runs": [
     {
       "scenario": "plugin-serial-engine",
       "status": "passed",
       "actor": "Claude (agent), running .software-factory/evidence/plugin-serial-engine-scenario.sh against the built dist on macOS, for Nicolas Melo",
       "report": ".software-factory/evidence/plugin-serial-engine-run.json",
-      "report_sha256": "0b3aa4b6eea064f41447e5f8a9efc0755287e25942c8ded31976296dc1248aa6",
+      "report_sha256": "4aef86c02b66226c88a7b7462f49378f3c499109df36827148fc9cf61d240123",
       "required_assertions": []
     }
   ]

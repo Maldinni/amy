@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "a-question-is-not-an-answer",
-  "implementation_sha256": "12d31b1f47651b232e4070439761bb104d719f4f40a341672e227719c3a72754",
+  "implementation_sha256": "95b4f658295d04b2ba9333c6e1b32392c5c86b4411b80be7946ae068f5a92072",
   "runs": [
     {
       "scenario": "a-question-is-not-an-answer",
       "status": "passed",
       "actor": "Claude (agent), driving the built engine, ticket-to-qa and Slack adapter against an in-process Slack Web API, on macOS, for Nicolas Melo",
       "report": ".software-factory/evidence/a-question-is-not-an-answer-run.json",
-      "report_sha256": "4b962df3e2b557822f7b313bfd06ce7fbdde6eb35da819f3ff8706fb848e224f",
+      "report_sha256": "7d90a6a776dad76a4c25b6aefb1e62f493de9dc3c0d9506a1f83017fb7387104",
       "required_assertions": []
     }
   ]
