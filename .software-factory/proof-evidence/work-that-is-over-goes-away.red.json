@@ -1,0 +1,74 @@
+{
+  "plan": "plans/work-that-is-over-goes-away.md",
+  "base": "a638956756cff0786c29d281043074132cb32f49",
+  "proofDigests": {
+    "plugins/file-store/tests/FileStore.test.ts": "sha256:50dac0b844ae1fba30af6fd29b868c207cfc815f10a25bfe1617a340204f7ab9",
+    "plugins/file-store/tests/prune.test.ts": "sha256:09778643d4ab8bc0156421de4ccc31f4b7ed5e97deefbc3b2f5164e46572a01c",
+    "plugins/serial-engine/tests/Worker.discover.test.ts": "sha256:34de3743fffabde1f314d7655d59f4182b888a8a1f24c58142c58dec125f8299",
+    "packages/cli/tests/forget.test.ts": "sha256:f3b1f324cdaf46c6ebd7947a3e19fe2fe55b9727570a7a0c3d43c9f8d9672061",
+    "packages/cli/tests/slices.test.ts": "sha256:89a5ade5713f9d3330eb229fd75cf0413cf75a6ac7b0dfe7e7554595d74ed15c"
+  },
+  "sourceDigests": {
+    "packages/core/src/ports/Store.ts": "sha256:ea422c218a2c6c06cad6f6a06004539c0838619170b21c76adddf6991da56e6a",
+    "plugins/file-store/src/FileStore.ts": "sha256:13fa9987af31b722a246c2f528b7a209222bd4fa1897438053ea4b532be65676",
+    "plugins/file-store/src/config.ts": "sha256:a661bbc948cb30803bb11d9e53daf9fcf4195b49de97682335de91f14017ed02",
+    "plugins/file-store/src/plugin.ts": "sha256:e7b0ff68c7b5a11cc47b1d2ce77fb1bdecd73fcacee0f3151376537d3314e86f",
+    "packages/cli/src/index.ts": "sha256:563e6635c1f728a56bd7b0c2d398a79c42d65b570aa2d91651aa204b74350a9f",
+    "packages/cli/src/slices.ts": "sha256:964fe668153271781e3b4e13a91dacf5702f4f03574adf7faa3ad6e8af8d60ff",
+    "plugins/file-queue/src/FileQueue.ts": "sha256:dea21e56aafbe1a6f191205be5d791bd95e8c70076b2864fedd774be558d5a2f",
+    "docs/concepts/ports.md": "sha256:4a83e8e34e48a47237ad0dd9a8b4117670649fc6266e379dda3a65f09fade075",
+    "docs/reference/cli.md": "sha256:11be5290db1c032d47a9bbae9a530716fc5695a795db0f23c27f79a1f5d28644",
+    "docs/reference/plugins.md": "sha256:9614226842891272d810cc4f8ac183475e238959a3f07520a798c0ca63d2b44a",
+    "docs/reference/contracts.md": "sha256:6dc9c516fe9ae6b0b68400a23cb53f3a5308d470689331a815671d359a6a542e",
+    "plugins/file-store/README.md": "sha256:7cfecee7ba7e9583364ecd88ef2f6772252071b55e31657e97a43a641abd91e8",
+    "plugins/serial-engine/src/Worker.ts": "sha256:316682383e954ccba6c3d619d6e260e0d4794c873603429494138df32a217f56",
+    "docs/reference/configuration.md": "sha256:ae4268bbc8ce74d178cd1c24b26a949d548a3aabc17b390b6632f57d747d85ed",
+    "docs/start/installation.md": "sha256:37e9c564b2494d2221061d88039a276ce0349945502e879cc62384db66d542f1",
+    "plugins/serial-engine/README.md": "sha256:846a02547d35df9814d0ae02f86504463842e54b223ac7c3bae7cd2a40362d4f"
+  },
+  "results": [
+    {
+      "criterionId": "A1",
+      "proof": "deferred:test:plugins/file-store/tests/FileStore.test.ts#delete_leaves_the_rest",
+      "status": "failed",
+      "failureKind": "assertion"
+    },
+    {
+      "criterionId": "A2",
+      "proof": "deferred:test:plugins/file-store/tests/prune.test.ts#terminal_record_is_pruned",
+      "status": "failed",
+      "failureKind": "assertion"
+    },
+    {
+      "criterionId": "A3",
+      "proof": "deferred:test:plugins/file-store/tests/prune.test.ts#live_record_is_never_pruned",
+      "status": "failed",
+      "failureKind": "assertion"
+    },
+    {
+      "criterionId": "A4",
+      "proof": "deferred:test:plugins/serial-engine/tests/Worker.discover.test.ts#forgotten_work_is_not_rediscovered",
+      "status": "passed",
+      "alreadySatisfied": true,
+      "falsifierRejected": "rediscover_ended_work"
+    },
+    {
+      "criterionId": "A5",
+      "proof": "deferred:test:packages/cli/tests/forget.test.ts#forget_drops_the_queue",
+      "status": "failed",
+      "failureKind": "assertion"
+    },
+    {
+      "criterionId": "A6",
+      "proof": "deferred:test:packages/cli/tests/forget.test.ts#log_outlives_the_record",
+      "status": "failed",
+      "failureKind": "assertion"
+    },
+    {
+      "criterionId": "A7",
+      "proof": "deferred:test:packages/cli/tests/slices.test.ts#retention_sent_only_when_changed",
+      "status": "failed",
+      "failureKind": "assertion"
+    }
+  ]
+}
