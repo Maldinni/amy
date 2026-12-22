@@ -1,0 +1,88 @@
+name: macos test
+on:
+  push:
+    branches: [ci-test/macos]
+permissions:
+  contents: read
+jobs:
+  supervisor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-14, macos-15, macos-latest]
+        try: [1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    env:
+      AMY_SUPERVISOR_TEST: "1"
+      # npm runs lifecycle scripts through cmd.exe on Windows by default, and
+      # the workspace's `prepare` is written for a POSIX shell.
+      NPM_CONFIG_SCRIPT_SHELL: ${{ matrix.os == 'windows-latest' && 'C:\Program Files\Git\bin\bash.exe' || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --build packages/cli
+      # A runner has no login session, so its systemd --user is started by
+      # lingering, and found through the runtime directory it makes.
+      - name: Start systemd --user
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo loginctl enable-linger "$(id -un)"
+          runtime="/run/user/$(id -u)"
+          for _ in $(seq 1 30); do test -S "$runtime/bus" && break; sleep 1; done
+          echo "XDG_RUNTIME_DIR=$runtime" >> "$GITHUB_ENV"
+          echo "DBUS_SESSION_BUS_ADDRESS=unix:path=$runtime/bus" >> "$GITHUB_ENV"
+      - run: npx vitest run packages/cli/tests/supervisor.test.ts
+
+  # The end-to-end runs, which are the ones that drive what somebody installs
+  # rather than what a test imports. They need bun, because the single
+  # executable is what they drive and `bun build --compile` is what makes one.
+  #
+  # No credential and no network: the tracker is a process on a loopback
+  # socket and the code host and the agent are executables on the PATH, so
+  # this job is exactly as repeatable as it is on a laptop. It reseals
+  # nothing — a run that disagrees with the sealed evidence is a finding, and
+  # `sf check` in the job above is what reports it.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - run: npm ci
+      - run: npm run build
+      # The workflow-new scenario runs `sf` over the scaffold it writes: the
+      # guardrails a workflow ships with are only proven by the real binary.
+      # Prebuilt and digest-checked, for the reasons the release job gives.
+      - name: Install sf
+        env:
+          SF_VERSION: v0.4.4
+        run: |
+          base="https://github.com/nicolasmelo1/software-factory/releases/download/$SF_VERSION"
+          work=$(mktemp -d)
+          curl -fsSL "$base/sf-x86_64-unknown-linux-gnu" -o "$work/sf"
+          curl -fsSL "$base/sf-x86_64-unknown-linux-gnu.sha256" -o "$work/sf.sha256"
+          (cd "$work" && printf '%s  sf\n' "$(cut -d' ' -f1 sf.sha256)" | sha256sum -c -)
+          chmod +x "$work/sf" && sudo mv "$work/sf" /usr/local/bin/sf
+          rm -rf "$work"
+          sf --version
+      # No git identity step: the scenario's repositories carry their own,
+      # set per checkout, because the run also moves HOME out from under the
+      # program on purpose and a global identity would not be there.
+      - run: npm run e2e
+
+  # The scanners that are not npm packages and cannot be a script in
+  # package.json. They read the repository and the workflows rather than the
+  # application, so they need no toolchain of their own.
