@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "gate": "installed-binary",
-  "implementation_sha256": "8f31a010cafd1e392cce665ecd23399aab14ba01fe365a1a31fc572f45a6bd3f",
+  "implementation_sha256": "9c6f65784731e8055ffb2235fc06a81c72aed643cda4ed005cedf26bc81e501c",
   "runs": [
     {
       "scenario": "installed-binary",
       "status": "passed",
       "actor": "Claude (agent), running .software-factory/evidence/installed-binary-scenario.sh against a freshly installed binary on macOS, for Nicolas Melo",
       "report": ".software-factory/evidence/installed-binary-run.json",
-      "report_sha256": "3bb59930a11d628f4e964f0c02d3d8f41dc3f50d13fc8b7cf29ec8545be15194",
+      "report_sha256": "c1ec76e700d7214715bfedd52f244a0329c94b0aedef3208560a931d8f5a9c29",
       "required_assertions": []
     }
   ]
